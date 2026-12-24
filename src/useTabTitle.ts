@@ -3,14 +3,14 @@ import { useEffect } from 'react'
 // Decode from the left while the tail of "reverse" is still visible.
 // The cipher reaches the far edge before "by" resolves there.
 export const titleLoop = [
-  'byreverse',
-  'by:everse', 'b7/everse', '87/3verse', '0x/3verse',
+  '__reverse',
+  '_7:everse', '17/everse', '87/3verse', '0x/3verse',
   'd3/3verse', 'de5:verse', 'des:7erse', 'desi93rse',
   'desig4/se', 'desig4/5e', 'design/53', 'design/0x',
   'design/8x', 'design/b7',
   'design/by',
   'design/b7', 'design/83', 'design/5e', 'desig3/se',
-  'desi73rse', 'des:verse', 'de/everse', 'd7reverse', '87reverse', 'b7reverse',
+  'desi73rse', 'des:verse', 'de/everse', 'd0reverse', '10reverse', '_0reverse',
 ] as const
 
 const holds: Partial<Record<typeof titleLoop[number], number>> = {
