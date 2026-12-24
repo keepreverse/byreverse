@@ -12,7 +12,6 @@ import { Contact, Home, Gallery, PortfolioDetail, Pricing } from './Pages'
 import { Empty } from './Interface'
 import { CatalogueProvider, useCatalogue } from './CatalogueProvider'
 import { useWarmPreviews } from './useWarmPreviews'
-import { useEdgeSpring } from './useEdgeSpring'
 import { useTabTitle } from './useTabTitle'
 import { Wordmark } from './Wordmark'
 import './styles.css'
@@ -90,7 +89,6 @@ function Layout() {
   const detail = matchPath('/portfolio/:id', pathname)
   const page: Page = detail ? 'detail' :
     routes.find(([path]) => matchPath(path, pathname))?.[1] ?? 'unknown'
-  useEdgeSpring(page)
   const last = useRef<Page>(page)
   useLayoutEffect(() => {
     const withinViewer = page === 'detail' && last.current === 'detail'

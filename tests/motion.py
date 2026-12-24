@@ -19,7 +19,8 @@ def run(browser, width, height, touch):
     page.evaluate('document.fonts.ready')
     brand = page.locator('.brand')
     if touch:
-        expect(page.locator("html")).to_have_css("overscroll-behavior-y", "none")
+        for node in ('html', 'body'):
+            expect(page.locator(node)).to_have_css("overscroll-behavior-y", "auto")
     if height > width:
         expect(page.locator('.fold-high')).to_have_css('background-size', 'cover')
     nav = page.locator('.header nav a')
@@ -141,6 +142,7 @@ def run(browser, width, height, touch):
       firstBar === document.querySelector('.header') && window.firstHome === document.querySelector('.showcase') &&
       origGrid===document.querySelector('.work-grid') && reveals.length >= 3''')
     page.emulate_media(reduced_motion='reduce')
+    expect(page).to_have_title('byreverse')
     expect(page.locator('.signature canvas')).to_be_hidden()
     page.wait_for_function("fold.getAnimations().length === 0")
     nav.nth(1).click()
