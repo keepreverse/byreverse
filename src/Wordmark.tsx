@@ -1,29 +1,34 @@
 import { useEffect, useRef } from 'react'
 import wordmark from './assets/byreverse.svg'
 
-const width = 404, height = 84, padX = 48, padY = 40
-const hold = [3900, 2100] as const
-const transition = 1650
+const width = 404, height = 84, padX = 88, padY = 52
+const hold = [7800, 3150] as const
+const transition = 2100
 const clamp = (v: number) => Math.max(0, Math.min(1, v))
 const smooth = (v: number) => v * v * (3 - 2 * v)
 
-// Sample the actual outlines once. A slightly irregular front moves left to
-// right through both words, with the new letters settling behind the old.
+// Every visible pixel belongs to a small fragment of its own letter.
+// Neighbouring fragments leave at slightly different times along the wave.
 function sample(ctx: CanvasRenderingContext2D) {
   const { width: w, height: h } = ctx.canvas
   const pixels = ctx.getImageData(0, 0, w, h).data
-  const ink = [], dust = []
-  for (let i = 0; i < pixels.length; i += 4) {
-    if (!pixels[i + 3]) continue
-    const x = i / 4 % w, y = Math.floor(i / 4 / w)
-    const start = .56 * (x - padX) / width + .05 * (y - padY) / height + .09 * Math.random()
-    ink.push({ i, start })
-    if (Math.random() < .13) {
-      dust.push({ x, y, start, dx: 21 + Math.random() * 64, dy: Math.random() * 53 - 36,
-        size: 1 + Math.random() * 2.8, curl: 10 * Math.random() - 5 })
+  const grains = []
+  for (let y = 0; y < h; y += 3) {
+    for (let x = 0; x < w; x += 3) {
+      const points = []
+      for (let v = y; v < y + 3 && v < h; v++) {
+        for (let u = x; u < x + 3 && u < w; u++) {
+          const i = (v * w + u) * 4
+          if (pixels[i + 3]) points.push(i)
+        }
+      }
+      if (!points.length) continue
+      const start = .01 + .36 * (x - padX) / width + .035 * (y - padY) / height + .09 * Math.random()
+      grains.push({ points, start, dx: 26 + Math.random() * 57,
+        dy: Math.random() * 69 - 46, curl: 16 * Math.random() - 8 })
     }
   }
-  return { pixels, ink, dust }
+  return { pixels, grains }
 }
 
 function animate(ctx: CanvasRenderingContext2D, logo: HTMLImageElement) {
@@ -46,34 +51,50 @@ function animate(ctx: CanvasRenderingContext2D, logo: HTMLImageElement) {
   let timer = 0, raf = 0
 
   function paint(index: 0 | 1, time: number) {
-    frame.data.fill(0)
+    const dst = frame.data
+    dst.fill(0)
+    // Spread opacity over the four nearest pixels for subpixel motion.
+    function add(i: number, alpha: number) {
+      dst[i] = 241
+      dst[i + 1] = 240
+      dst[i + 2] = 251
+      dst[i + 3] = dst[i + 3]! + alpha
+    }
     for (const word of words) {
       const incoming = word !== words[index]
-      const src = word.pixels, dst = frame.data
-      for (const { i, start } of word.ink) {
-        const t = time - start
-        const opacity = smooth(clamp(incoming ? (t - .16) / .14 : 1 - t / .14))
-        if (!opacity) continue
-        dst[i] = src[i]!
-        dst[i + 1] = src[i + 1]!
-        dst[i + 2] = src[i + 2]!
-        dst[i + 3] = src[i + 3]! * opacity
+      const src = word.pixels
+      for (const grain of word.grains) {
+        const age = (time - grain.start) / .50
+        const flight = clamp(incoming ? 1 - age : age)
+        if (flight === 1) continue
+        if (flight === 0) {
+          for (const i of grain.points) {
+            dst[i] = src[i]!
+            dst[i + 1] = src[i + 1]!
+            dst[i + 2] = src[i + 2]!
+            dst[i + 3] = src[i + 3]!
+          }
+          continue
+        }
+        // Accelerate away from the original outline; arriving dust slows
+        // down to zero velocity exactly at the pixels of the new word.
+        const d = flight * flight * (2 - flight)
+        const x = (incoming ? -1 : 1) * grain.dx * d
+        const y = grain.dy * d + grain.curl * Math.sin(d * Math.PI * 2)
+        const left = Math.floor(x), top = Math.floor(y)
+        const fx = x - left, fy = y - top
+        const offset = (top * w + left) * 4
+        const opacity = 1 - smooth(flight)
+        for (const i of grain.points) {
+          const a = src[i + 3]! * opacity, j = i + offset
+          add(j, a * (1 - fx) * (1 - fy))
+          add(j + 4, a * fx * (1 - fy))
+          add(j + w * 4, a * (1 - fx) * fy)
+          add(j + w * 4 + 4, a * fx * fy)
+        }
       }
     }
     ctx.putImageData(frame, 0, 0)
-    ctx.fillStyle = '#e5e3fc'
-    for (const word of words) {
-      const incoming = word !== words[index]
-      for (const p of word.dust) {
-        const age = (time - p.start) / .30
-        if (age <= 0 || age >= 1) continue
-        const distance = incoming ? age - 1 : age
-        const size = p.size * (1 - .7 * Math.abs(distance))
-        ctx.globalAlpha = .85 * Math.sin(Math.PI * age)
-        ctx.fillRect(p.x + p.dx * distance, p.y + p.dy * distance + p.curl * Math.sin(age * 6.28), size, size)
-      }
-    }
-    ctx.globalAlpha = 1
   }
 
   function rest(index: 0 | 1) {

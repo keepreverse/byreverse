@@ -18,6 +18,8 @@ def run(browser, width, height, touch):
     page.wait_for_selector('.showcase')
     page.evaluate('document.fonts.ready')
     brand = page.locator('.brand')
+    if touch:
+        expect(page.locator("html")).to_have_css("overscroll-behavior-y", "none")
     if height > width:
         expect(page.locator('.fold-high')).to_have_css('background-size', 'cover')
     nav = page.locator('.header nav a')
