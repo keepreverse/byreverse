@@ -17,7 +17,8 @@ import { Wordmark } from './Wordmark'
 import './styles.css'
 
 const query = new URLSearchParams(location.search)
-const probe = query.get('scroll') === '2' && /\/(portfolio|pricing)\/?$/.test(location.pathname)
+const cssProbe = query.get('scroll') === '3' && /\/portfolio\/?$/.test(location.pathname)
+const probe = cssProbe || query.get('scroll') === '2' && /\/(portfolio|pricing)\/?$/.test(location.pathname)
 const probePath = probe ? query.get('steps') ?? '' : ''
 const ScrollTest = !import.meta.env.SSR && query.get('scroll') === '1'
   ? lazy(() => import('./ScrollTest')) : null
@@ -106,7 +107,7 @@ function Layout() {
 
   return <>
     {!off.includes('bg') && <Atmosphere/>}
-    {probe && !['p', 'pj'].includes(probePath)
+    {probe && (cssProbe || !['p', 'pj'].includes(probePath))
       ? <div id="probe-space" style={{ height: 'calc(var(--bar) + var(--top))' }}/>
       : <Header staticLogo={off.includes('logo')}/>}
     <main data-route={page} id="content" className={page === 'home' ? 'home' : 'page'} tabIndex={-1}>
@@ -134,5 +135,5 @@ if (probe) {
   import('./scrollProbe').then(({ startProbe }) => startProbe(probePath, () => {
     root.unmount()
     router.dispose()
-  }))
+  }, cssProbe))
 }

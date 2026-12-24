@@ -557,3 +557,14 @@ h2 { font-size: clamp(15px, 1.12vw, 20px); font-weight: 490; letter-spacing: .02
   .viewer { --stage-h: max(130px, 100svh - 273px); gap: 10px; padding-block: 8px; }
   .contact { padding-block: 18px; gap: 18px; }
 }
+
+/* These two lists scroll with the document. Clip painting at its edges
+   without introducing a second scroller or a root stacking context. */
+@media (max-width: 700px) and (orientation: portrait) {
+  #root:has(> main:is([data-route="portfolio"], [data-route="pricing"])) {
+    overflow: clip;
+    isolation: auto;
+    --top: 10px;
+  }
+  main:is([data-route="portfolio"], [data-route="pricing"]) + .footer { padding-bottom: 7px; }
+}

@@ -1,5 +1,5 @@
 // Each answer loads a fresh document. No gesture or scroll observers in the probe.
-const tests: Record<string, string> = {
+const baseTests: Record<string, string> = {
   '': 'Без шапки и замеров',
   p: 'Шапка без замеров',
   pj: 'Шапка без обработчика',
@@ -8,7 +8,7 @@ const tests: Record<string, string> = {
   jj: 'Целая высота страницы',
   jjj: 'Без стилей сайта',
 }
-const conclusions: Record<string, string> = {
+const baseConclusions: Record<string, string> = {
   pp: 'Без замеров плавно даже с шапкой. Нужно сравнить панель и обычную страницу.',
   pjp: 'Проверь обработчик прокрутки в шапке.',
   pjj: 'Рывок связан с присутствием шапки даже без её обработчика.',
@@ -19,7 +19,61 @@ const conclusions: Record<string, string> = {
   jjjj: 'Рывок остался даже без стилей. Сравни структуру документа с простой страницей.',
 }
 
-export async function startProbe(path: string, dispose: () => void) {
+const cssTests: Record<string, string> = {
+  '': 'Новые границы страницы',
+  p: 'Исходные границы',
+  pj: 'Только обрезка по краям',
+  j: 'Те же карточки без сетки',
+  jp: 'Сетка с заданными размерами',
+  jj: 'Те же карточки без CSS сайта',
+}
+const cssConclusions: Record<string, string> = {
+  pp: 'В обеих версиях плавно. Рывок не повторился.',
+  pjp: 'Помогло ограничение отрисовки у края.',
+  pjj: 'Проверь изоляцию слоя и отступы экрана.',
+  jpp: 'Проверь расчёт размеров карточек.',
+  jpj: 'Рывок возвращается при включении сетки.',
+  jjp: 'Проверь общие стили документа вне сетки.',
+  jjj: 'Сравни геометрию карточек с простым списком.',
+}
+
+// Preserve the measured rectangles, even when switching off the site sheet.
+function freezeTiles(root: HTMLElement, path: string, style: HTMLStyleElement) {
+  const tiles = Array.from(root.querySelectorAll<HTMLElement>('.tile'))
+  const boxes = tiles.map(tile => tile.getBoundingClientRect())
+  const origin = root.getBoundingClientRect()
+  if (path === 'jj') {
+    for (const sheet of Array.from(document.styleSheets)) {
+      if (sheet.ownerNode !== style) sheet.disabled = true
+    }
+    style.textContent += `
+      body{margin:0;background:#101014;color:white;font:16px system-ui}
+      #root{position:relative;overflow:clip}#probe-space{height:102px!important}
+      .footer{position:absolute;bottom:0;width:100%}
+      .tile{border-radius:10px;box-shadow:0 12px 30px -14px #0008}
+    `
+  }
+  if (path !== 'jp') {
+    style.textContent += `
+      main,.portfolio,.work-grid{position:static;display:block;padding:0}
+      .footer{position:absolute;bottom:0;width:100%}
+    `
+  }
+  tiles.forEach((tile, i) => {
+    const box = boxes[i]!
+    tile.style.width = box.width + 'px'
+    tile.style.height = box.height + 'px'
+    if (path === 'jp') return
+    tile.style.position = 'absolute'
+    tile.style.top = box.top - origin.top + 'px'
+    tile.style.left = box.left - origin.left + 'px'
+  })
+}
+
+export async function startProbe(path: string, dispose: () => void, cssProbe: boolean) {
+  const tests = cssProbe ? cssTests : baseTests
+  const conclusions = cssProbe ? cssConclusions : baseConclusions
+  const start = cssProbe ? '?scroll=3' : '?scroll=2'
   if (!Object.hasOwn(tests, path)) path = ''
   const nextFrame = () => new Promise(requestAnimationFrame)
   for (let frame = 0; !document.querySelector('.portfolio, .pricing'); frame++) {
@@ -41,13 +95,19 @@ export async function startProbe(path: string, dispose: () => void) {
       color:#fff;background:#363444;border-radius:10px}
     #answers button:first-of-type{background:#e8e4f2;color:#15151b}
   `
+  if (!cssProbe || path.startsWith('p')) {
+    style.textContent += `
+      #root {isolation:isolate!important;overflow:visible!important;--top:max(10px,env(safe-area-inset-top))!important}
+      .footer {padding-bottom:max(7px,env(safe-area-inset-bottom))!important}
+    `
+  }
   document.head.append(style)
   await nextFrame()
   await document.fonts.ready
   await nextFrame()
   let root = document.getElementById('root')!
   const measured = root.getBoundingClientRect().height
-  if (path.startsWith('j') && path !== 'jp') {
+  if (cssProbe || (path.startsWith('j') && path !== 'jp')) {
     // Preserve the actual language, font metrics and grid without React's
     // delegated listeners, router, effects or history restoration.
     const snapshot = root.cloneNode(true) as HTMLElement
@@ -56,9 +116,11 @@ export async function startProbe(path: string, dispose: () => void) {
     root = snapshot
     history.scrollRestoration = 'auto'
   }
-  if (path === 'jj' || path === 'jjj') {
+  if (cssProbe || path === 'jj' || path === 'jjj') {
     root.style.height = Math.ceil(measured) + 'px'
   }
+  if (cssProbe && path === 'pj') root.style.setProperty('overflow', 'clip', 'important')
+  if (cssProbe && path.startsWith('j')) freezeTiles(root, path, style)
   if (path === 'jjj') {
     root.style.overflow = 'clip'
     for (const sheet of Array.from(document.styleSheets)) {
@@ -89,14 +151,14 @@ export async function startProbe(path: string, dispose: () => void) {
     b.onclick = click
     controls.append(b)
   }
-  const restart = () => location.replace('?scroll=2')
+  const restart = () => location.replace(start)
   const answer = (value: string) => {
     const steps = path + value
     if (Object.hasOwn(tests, steps)) {
-      location.replace('?scroll=2&steps=' + steps)
+      location.replace(start + '&steps=' + steps)
       return
     }
-    const code = location.pathname.split('/').filter(Boolean).pop() + ' · ' + steps.toUpperCase()
+    const code = location.pathname.split('/').filter(Boolean).pop() + ' · ' + (cssProbe ? 'CSS-' : '') + steps.toUpperCase()
     const result = document.createElement('dialog')
     result.lang = 'ru'
     result.style.cssText = 'background:#19191f;color:white;font:16px/1.5 system-ui;text-transform:none;border:0;padding:22px;border-radius:16px;width:min(78vw,340px);box-sizing:border-box'
