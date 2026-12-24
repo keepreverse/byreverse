@@ -1,12 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="byreverse">
   <title>byreverse</title>
   <defs>
-    <linearGradient id="ice" x1=".1" y1="0" x2=".9" y2="1">
-      <stop stop-color="#f4f3ff"/><stop offset="1" stop-color="#b0a6f8"/>
+    <linearGradient id="ash" x1="0" y1="0" x2=".7" y2="1">
+      <stop stop-color="#faf8ef"/>
+      <stop offset=".52" stop-color="#e9e7e1"/>
+      <stop offset="1" stop-color="#c1c1c0"/>
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="15" fill="url(#ice)"/>
-  <!-- A cut-back stem and a folded shoulder form a single, leaning r. -->
-  <path fill="#100f1b" d="M9 52 16 14h13l-1.7 9C33 15 40 12 49 12h8l-7 14h-5c-10 0-16 5-18 15l-2 11Z"/>
-  <path fill="#100f1b" d="M30 44 45 33l-1.5 7H54l-3.5 8H42l-1.5 7Z"/>
+  <rect width="64" height="64" rx="15" fill="url(#ash)"/>
+  <path fill="#131315" d="M8 52 15 14h13l-1.7 9C32 15 39 12 48 12h6l-6 14h-5c-10 0-16 5-18 15l-2 11Z"/>
+  <path fill="#131315" fill-rule="evenodd" transform="translate(34 29) skewX(-10)" d="M16 0h7v23h-7v-2q-2 3-7 3C-2 24-2 6 9 6q5 0 7 3ZM8 15a4 4 0 1 0 8 0 4 4 0 1 0-8 0"/>
 </svg>

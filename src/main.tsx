@@ -13,6 +13,7 @@ import { Empty } from './Interface'
 import { CatalogueProvider, useCatalogue } from './CatalogueProvider'
 import { useWarmPreviews } from './useWarmPreviews'
 import { useEdgeSpring } from './useEdgeSpring'
+import { useTabTitle } from './useTabTitle'
 import { Wordmark } from './Wordmark'
 import './styles.css'
 
@@ -83,6 +84,7 @@ function Content({ page, id, entry }: { page: Page; id?: string; entry: string }
 }
 
 function Layout() {
+  useTabTitle()
   const { pathname, key } = useLocation()
   const type = useNavigationType()
   const detail = matchPath('/portfolio/:id', pathname)

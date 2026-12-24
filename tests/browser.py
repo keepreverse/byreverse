@@ -79,7 +79,7 @@ def check_header(page):
     links = page.locator(NAV)
     expect(links).to_have_count(4)
     expect(page.locator('.brand img')).to_have_attribute('alt', 'byreverse')
-    expect(page).to_have_title('byreverse')
+    expect(page).to_have_title(re.compile(r'^byreverse(?: [·✧✦](?: design)?)?$'))
     expect(page.locator('footer')).to_contain_text('made by reverse')
     expect(page.locator(LANGUAGE)).to_have_count(1)
     expect(page.locator(NAV + '[aria-current="page"]')).to_have_count(1)
