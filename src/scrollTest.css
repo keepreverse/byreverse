@@ -1,0 +1,15 @@
+.st,.st-launch{font:500 14px/1.45 system-ui,sans-serif;letter-spacing:normal;text-transform:none;color:#f6f5fa}
+.st-launch{height:35px;position:absolute;right:8px;top:0;background:#363340;border-radius:10px;padding:8px 11px;z-index:5}
+.header .st-launch{right:25%;top:7px}
+.footer:has(.st-launch){position:relative}
+.st{width:min(92vw,400px);max-height:84svh;background:#16161b;border:1px solid #494950;padding:18px;border-radius:20px;overscroll-behavior:contain}
+.st::backdrop{background:#030305bb}
+.st strong{font:650 18px system-ui}
+.st button,.st summary{background:#292931;color:inherit;border-radius:11px;padding:12px;width:100%;margin:4px 0;cursor:pointer}
+.st-row,.st label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.st-row strong+button{width:auto}
+.st .st-start,.st-row button:focus-visible{background:#e8e4f2;color:#15151b;font-weight:650}
+.st p{margin:10px 0;color:#d4d4de}
+.st .st-data{font-size:12px;color:#beb9cf}
+.st label{min-height:44px;border-bottom:1px solid #ffffff14}
+.st input{width:23px;height:23px;accent-color:#e8e4f2}

@@ -18,8 +18,9 @@ const holds: Partial<Record<typeof titleLoop[number], number>> = {
   'design/by': 1700,
 }
 
-export function useTabTitle() {
+export function useTabTitle(enabled: boolean) {
   useEffect(() => {
+    if (!enabled) return
     const title = document.title
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     let timer = 0
@@ -46,5 +47,5 @@ export function useTabTitle() {
       reduced.removeEventListener('change', sync)
       document.removeEventListener('visibilitychange', sync)
     }
-  }, [])
+  }, [enabled])
 }

@@ -114,11 +114,16 @@ function animate(ctx: CanvasRenderingContext2D, logo: HTMLImageElement) {
   return () => { clearTimeout(timer); cancelAnimationFrame(raf) }
 }
 
-export function Wordmark() {
+export function Wordmark({ paused }: { paused: boolean }) {
   const image = useRef<HTMLImageElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const logo = image.current!, layer = canvas.current!
+    if (paused) {
+      logo.style.opacity = ''
+      layer.hidden = true
+      return
+    }
     const motion = matchMedia('(prefers-reduced-motion: reduce)')
     let stop: (() => void) | undefined
     let disposed = false
@@ -145,7 +150,7 @@ export function Wordmark() {
       motion.removeEventListener('change', sync)
       document.removeEventListener('visibilitychange', sync)
     }
-  }, [])
+  }, [paused])
   return <span className="signature" aria-hidden="true">
     <img ref={image} draggable="false" width={width} height={height} src={wordmark} alt="byreverse"/>
     <canvas ref={canvas} hidden width={width + 2 * padX} height={height + 2 * padY}/>

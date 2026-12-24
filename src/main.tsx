@@ -1,4 +1,4 @@
-import { memo, StrictMode, useLayoutEffect, useRef } from 'react'
+import { lazy, Suspense, useState, memo, StrictMode, useLayoutEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   createBrowserRouter, createHashRouter, RouterProvider, Link, NavLink, ScrollRestoration,
@@ -16,11 +16,14 @@ import { useTabTitle } from './useTabTitle'
 import { Wordmark } from './Wordmark'
 import './styles.css'
 
+const ScrollTest = !import.meta.env.SSR && new URLSearchParams(location.search).get('scroll') === '1'
+  ? lazy(() => import('./ScrollTest')) : null
+
 const routes = [
   ['/', 'home'], ['/portfolio', 'portfolio'], ['/pricing', 'pricing'], ['/contact', 'contact'],
 ] as const
 
-const Header = memo(function Header() {
+const Header = memo(function Header({ staticLogo }: { staticLogo: boolean }) {
   const { t, lang, change } = useLanguage()
   const next = lang === 'en' ? 'ru' : 'en'
   const bar = useRef<HTMLElement>(null)
@@ -43,7 +46,7 @@ const Header = memo(function Header() {
       document.getElementById('content')?.focus()
     }}>{t.skip}</a>
     <Link className="brand" to="/" aria-label={'byreverse — ' + t.home} draggable={false}>
-      <Wordmark/>
+      <Wordmark paused={staticLogo}/>
     </Link>
     <nav aria-label={t.nav}>{routes.map(([path, label]) =>
       <NavLink key={path} to={path}>{t[label]}</NavLink>
@@ -64,7 +67,7 @@ type Page = typeof routes[number][1] | 'detail' | 'unknown'
 // Preserve the two expensive surfaces after first use. Entering a detail URL
 // directly does not fetch the gallery or spin up the carousel. The viewer is
 // deliberately released on exit, including video resources and key listeners.
-function Content({ page, id, entry }: { page: Page; id?: string; entry: string }) {
+function Content({ page, id, entry, hideMedia }: { hideMedia: boolean; page: Page; id?: string; entry: string }) {
   const visited = useRef(new Set<Page>())
   const { works, featured } = useCatalogue()
   useWarmPreviews(works, featured)
@@ -74,7 +77,7 @@ function Content({ page, id, entry }: { page: Page; id?: string; entry: string }
     {(page === 'home' || visited.current.has('home')) &&
       <Home entry={page === 'home' ? entry : null}/>}
     {(page === 'portfolio' || visited.current.has('portfolio')) &&
-      <Gallery suspended={page !== 'portfolio'}/>}
+      <Gallery hideMedia={hideMedia} suspended={page !== 'portfolio'}/>}
     {page === 'detail' && id && <PortfolioDetail id={id}/>}
     {page === 'pricing' && <Pricing/>}
     {page === 'contact' && <Contact/>}
@@ -83,7 +86,8 @@ function Content({ page, id, entry }: { page: Page; id?: string; entry: string }
 }
 
 function Layout() {
-  useTabTitle()
+  const [off, setOff] = useState<string[]>([])
+  useTabTitle(!off.includes('title'))
   const { pathname, key } = useLocation()
   const type = useNavigationType()
   const detail = matchPath('/portfolio/:id', pathname)
@@ -97,13 +101,14 @@ function Layout() {
   }, [type, key, page])
 
   return <>
-    <Atmosphere/>
-    <Header/>
+    {!off.includes('bg') && <Atmosphere/>}
+    <Header staticLogo={off.includes('logo')}/>
     <main data-route={page} id="content" className={page === 'home' ? 'home' : 'page'} tabIndex={-1}>
-      <CatalogueProvider><Content page={page} id={detail?.params.id} entry={key}/></CatalogueProvider>
+      <CatalogueProvider><Content hideMedia={off.includes('media')} page={page} id={detail?.params.id} entry={key}/></CatalogueProvider>
     </main>
     <footer className="footer">© {new Date().getFullYear()} <span lang="en">made by reverse</span></footer>
     <ScrollRestoration/>
+    {ScrollTest && <Suspense fallback={null}><ScrollTest off={off} change={setOff} route={page}/></Suspense>}
   </>
 }
 

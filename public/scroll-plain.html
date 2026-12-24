@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Проверка прокрутки</title>
+<style>
+body{margin:0;background:#101014;color:#eee;font:16px system-ui}
+main{box-sizing:border-box;padding:24px}
+button{background:none;font:inherit;width:100%;border:0;color:#cbc5ff;display:block;padding:14px 0}
+p{margin:0;border-top:1px solid #444;padding:20px 0}
+footer{height:60px;text-align:center}
+</style>
+<main><button onclick="history.back()">← Вернуться к тесту</button>
+<h2>Простая страница</h2>Повтори свайп до конца. Если рывок остался, он воспроизводится и без оформления сайта.</main>
+<footer><button onclick="history.back()">Конец · Вернуться к тесту</button></footer>
+<script>
+const height = Math.min(30000,Math.max(500, Number(new URLSearchParams(location.search).get('h')) || 1450))
+const main = document.querySelector('main')
+main.style.height = height-60+'px'
+for(let n=1;n<=(height-340)/74;n++) {
+ const p = document.createElement('p')
+ p.textContent = 'Строка '+n
+ main.append(p)
+}
+</script>
+</html>

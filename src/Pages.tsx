@@ -19,7 +19,7 @@ export const Home = memo(function Home({ entry }: { entry: string | null }) {
   return <Drum works={featured} entry={entry}/>
 })
 
-const Tile = memo(function Tile({ work, eager }: { work: Artwork; eager: boolean }) {
+const Tile = memo(function Tile({ work, eager, hideMedia }: { hideMedia: boolean; work: Artwork; eager: boolean }) {
   const [hover, setHover] = useState(false)
   const [focus, setFocus] = useState(false)
   const panoramic = work.width / work.height >= 2.3
@@ -27,17 +27,17 @@ const Tile = memo(function Tile({ work, eager }: { work: Artwork; eager: boolean
     onPointerEnter={e => setHover(e.pointerType === 'mouse')} onPointerLeave={() => setHover(false)}
     onFocus={e => setFocus(e.target.matches(':focus-visible'))}
     onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setFocus(false) }}>
-    <Media asset={work} to={'/portfolio/' + work.id} demo={work.temporary} active={hover || focus} eager={eager}/>
+    {!hideMedia && <Media asset={work} to={'/portfolio/' + work.id} demo={work.temporary} active={hover || focus} eager={eager}/>}
   </div>
 })
 
-export const Gallery = memo(function Gallery({ suspended }: { suspended: boolean }) {
+export const Gallery = memo(function Gallery({ suspended, hideMedia }: { hideMedia: boolean; suspended: boolean }) {
   const { t } = useLanguage()
   const { works } = useCatalogue()
   if (!works.length) return suspended ? null : <Empty text={t.noWorks}/>
   return <section className="wrap portfolio" aria-label={t.portfolio} hidden={suspended} inert={suspended}>
     <div className="work-grid">
-      {works.map((work, index) => <Tile work={work} key={work.id} eager={index < 6 || !!work.temporary}/>)}
+      {works.map((work, index) => <Tile hideMedia={hideMedia} work={work} key={work.id} eager={index < 6 || !!work.temporary}/>)}
     </div>
   </section>
 })
