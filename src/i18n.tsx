@@ -55,6 +55,12 @@ const LanguageContext = createContext<{
   lang: Language; t: typeof en; change: (key: Language) => void
 }>({ lang: 'en', t: en, change: () => undefined })
 
+// The two alphabets live in separate WOFF2 files. Warm both as soon as the
+// stylesheet is ready, so a first language change never paints fallback text.
+const fonts = Promise.allSettled(['Manrope Variable', 'Unbounded Variable'].map(
+  family => document.fonts.load('600 16px "' + family + '"', 'AaЯя'),
+))
+
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLang] = useState<Language>(() => {
     try { return localStorage.getItem('reverse.language') === 'ru' ? 'ru' : 'en' }
@@ -64,7 +70,14 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = lang
     try { localStorage.setItem('reverse.language', lang) } catch { /* private browsing */ }
   }, [lang])
-  return <LanguageContext.Provider value={{ lang, t: lang === 'ru' ? ru : en, change: setLang }}>
+  async function change(next: Language) {
+    // Keep language selection usable even if a font request stalls.
+    let timeout = 0
+    await Promise.race([fonts, new Promise(resolve => { timeout = window.setTimeout(resolve, 1500) })])
+    clearTimeout(timeout)
+    setLang(next)
+  }
+  return <LanguageContext.Provider value={{ lang, t: lang === 'ru' ? ru : en, change }}>
     {children}
   </LanguageContext.Provider>
 }

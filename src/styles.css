@@ -42,7 +42,7 @@ body { text-transform: uppercase; }
 .fold-high {
   position: absolute; inset: -5%;
   background: #09090b url(./assets/atmosphere.webp) center / 100% 100% no-repeat;
-  animation: drift 18s ease-in-out -6s infinite alternate;
+  animation: drift 16s ease-in-out -6s infinite alternate;
 }
 @media (orientation: portrait) {
   .fold-high { background-size: cover; background-position: 76% center; }
@@ -50,13 +50,13 @@ body { text-transform: uppercase; }
 .stardust {
   position: absolute; height: 2px; width: 2px; border-radius: 50%;
   background: #d2d5ed94; box-shadow: 0 0 7px 1px #e1deff42;
-  animation: rise 13s ease-in-out -4s infinite alternate;
+  animation: rise 11.6s ease-in-out -4s infinite alternate;
 }
 .stardust:nth-child(2) { left: 12%; top: 29%; }
 .stardust:nth-child(3) { left: 84%; top: 17%; animation-delay: -18s; }
-.stardust:nth-child(4) { left: 7%; top: 81%; animation-duration: 19s; }
+.stardust:nth-child(4) { left: 7%; top: 81%; animation-duration: 17s; }
 .stardust:nth-child(5) { left: 93%; top: 67%; animation-delay: -20s; }
-.stardust:nth-child(6) { left: 70%; top: 89%; animation-duration: 16s; }
+.stardust:nth-child(6) { left: 70%; top: 89%; animation-duration: 14.3s; }
 @keyframes drift {
   0% { transform: translate3d(-3.7%, -3.4%, 0); }
   100% { transform: translate3d(3.7%, 3.4%, 0); }
