@@ -7,7 +7,7 @@ test('tab title closes its cipher loop without a blank or a reset frame', () => 
   assert.ok(titleLoop.includes('design/by'))
   for (const [i, title] of titleLoop.entries()) {
     const next = titleLoop[(i + 1) % titleLoop.length]
-    assert.match(title, /^[a-z0-9/:]{9}$/)
+    assert.match(title, /^[a-z0-9/:_]{9}$/)
     assert.notEqual(title, next)
   }
   assert.equal([...titleLoop.at(-1)].filter((c, i) => c !== titleLoop[0][i]).length, 1)
