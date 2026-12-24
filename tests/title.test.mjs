@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { titleLoop } from '../src/useTabTitle.ts'
 
 test('tab title closes its cipher loop without a blank or a reset frame', () => {
-  assert.equal(titleLoop[0], 'byreverse')
+  assert.equal(titleLoop[0], '__reverse')
   assert.ok(titleLoop.includes('design/by'))
   for (const [i, title] of titleLoop.entries()) {
     const next = titleLoop[(i + 1) % titleLoop.length]
