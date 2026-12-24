@@ -177,12 +177,52 @@ def check_mobile_boundary(browser):
     page.close()
 
 
+def check_toolbar_guard(browser):
+    # Headless WebKit has no iOS toolbar. Emulate the difference between
+    # 100lvh and the visible height and verify only the site's CSS response.
+    page = browser.new_page(viewport=dict(width=390, height=640), is_mobile=True, has_touch=True)
+    page.add_init_script("""{
+        const supports = CSS.supports.bind(CSS)
+        CSS.supports = (...args) => args[0] === '-webkit-touch-callout' || supports(...args)
+    }""")
+    root = page.locator('html')
+    for route in ('portfolio', 'pricing'):
+        page.goto(BASE + route + '/')
+        page.wait_for_selector('.work-grid, .services')
+        page.evaluate('document.fonts.ready')
+        page.wait_for_timeout(350)
+        page.evaluate("document.querySelector('.atmosphere').style.height='734px'")
+        expect(root).to_have_css('overscroll-behavior-y', 'auto')
+        page.evaluate('scrollTo(0, 100)')
+        expect(root).to_have_css('overscroll-behavior-y', 'none')
+        page.evaluate('scrollTo(0, document.documentElement.scrollHeight)')
+        page.set_viewport_size(dict(width=390, height=734))
+        expect(root).to_have_css('overscroll-behavior-y', 'auto', timeout=1200)
+        page.evaluate('scrollTo(0, 0)')
+        page.wait_for_function('scrollY === 0')
+        page.evaluate('scrollTo(0, 100)')
+        page.wait_for_timeout(80)
+        expect(root).to_have_css('overscroll-behavior-y', 'auto')
+        page.set_viewport_size(dict(width=390, height=640))
+        page.evaluate('scrollTo(0, 150)')
+        expect(root).to_have_css('overscroll-behavior-y', 'none')
+        page.evaluate("window.dispatchEvent(new Event('touchstart'))")
+        expect(root).to_have_css('overscroll-behavior-y', 'auto', timeout=200)
+        page.evaluate('scrollTo(0, 175)')
+        expect(root).to_have_css('overscroll-behavior-y', 'none')
+        page.evaluate('scrollTo(0, 0)')
+        expect(root).to_have_css('overscroll-behavior-y', 'auto', timeout=200)
+        print('OK', browser.browser_type.name, route, 'toolbar overlap, recovery and top edge', flush=True)
+    page.close()
+
+
 with sync_playwright() as pw:
     for engine in (pw.chromium, pw.webkit):
         path = os.getenv('CHROME_BIN') if engine == pw.chromium else engine.executable_path
         browser = engine.launch(executable_path=path)
         try:
             check_mobile_boundary(browser)
+            check_toolbar_guard(browser)
             for viewport in ((390, 665, True), (1366, 768, False)):
                 run(browser, *viewport)
         finally:

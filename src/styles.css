@@ -23,6 +23,7 @@
 * { box-sizing: border-box; }
 body, h1, h2, p { margin: 0; }
 html { scrollbar-width: thin; scrollbar-color: #484850 transparent; scrollbar-gutter: stable both-edges; scroll-padding-block-start: calc(var(--bar) + var(--top) + 1rem); }
+html[data-toolbar-moving] { overscroll-behavior-y: none; }
 [hidden] { display: none !important; }
 body { text-transform: uppercase; }
 #root {
