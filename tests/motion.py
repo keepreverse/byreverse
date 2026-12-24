@@ -18,6 +18,8 @@ def run(browser, width, height, touch):
     page.wait_for_selector('.showcase')
     page.evaluate('document.fonts.ready')
     brand = page.locator('.brand')
+    if height > width:
+        expect(page.locator('.fold-high')).to_have_css('background-size', 'cover')
     nav = page.locator('.header nav a')
     home = page.locator('.showcase')
     selected = page.locator('.plane[data-selected]')
@@ -112,12 +114,12 @@ def run(browser, width, height, touch):
         page.wait_for_timeout(350)
         samples = page.evaluate("checkBrand();[...samples]")
         assert len(samples) == 1, samples
-        expect(page.locator('.signature-design')).to_have_css('animation-name', 'dissolve-name')
+        expect(page.locator('.signature canvas')).to_be_visible()
     else:
         bar = page.locator('.header').bounding_box()
         before = nav.first.bounding_box()
         brand.hover()
-        expect(page.locator('.signature-design')).to_have_css('mask-position', '100% 100%')
+        expect(page.locator('.signature canvas')).to_be_visible()
         assert bar == page.locator('.header').bounding_box() and before == nav.first.bounding_box()
         brand.click()
         expect(home).to_be_visible()
@@ -137,7 +139,7 @@ def run(browser, width, height, touch):
       firstBar === document.querySelector('.header') && window.firstHome === document.querySelector('.showcase') &&
       origGrid===document.querySelector('.work-grid') && reveals.length >= 3''')
     page.emulate_media(reduced_motion='reduce')
-    expect(page.locator('.signature-design')).to_be_hidden()
+    expect(page.locator('.signature canvas')).to_be_hidden()
     page.wait_for_function("fold.getAnimations().length === 0")
     nav.nth(1).click()
     expect(page.locator('.portfolio')).to_be_visible()

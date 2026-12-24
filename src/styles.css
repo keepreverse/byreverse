@@ -41,6 +41,9 @@ body { text-transform: uppercase; }
   background: #09090b url(./assets/atmosphere.webp) center / 100% 100% no-repeat;
   animation: drift 18s ease-in-out -6s infinite alternate;
 }
+@media (orientation: portrait) {
+  .fold-high { background-size: cover; background-position: 76% center; }
+}
 .stardust {
   position: absolute; height: 2px; width: 2px; border-radius: 50%;
   background: #d2d5ed94; box-shadow: 0 0 7px 1px #e1deff42;
@@ -117,29 +120,10 @@ img, video, canvas, svg { display: block; }
   font-size: var(--word); pointer-events: none;
 }
 .signature img { display: block; width: 100%; height: auto; }
-.signature-design {
-  position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
-  font: 760 .164em/1 var(--display); letter-spacing: -.055em;
-  text-transform: none; color: #f5f5fb; transform: skewX(-10deg);
-}
-@supports (mask-image: linear-gradient(black, transparent)) {
-  @media (prefers-reduced-motion: no-preference) {
-    .signature-design { display: flex; --column: 100%; }
-    .signature > * {
-      mask: url('./assets/dissolve.png') var(--column, 0%) 0% / 200% 3700% no-repeat;
-      transition: mask-position .86s steps(36);
-    }
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .brand:is(:hover, :focus-visible) .signature > * { mask-position: var(--column, 0%) 100%; }
-  }
-  @media (hover: none) and (prefers-reduced-motion: no-preference) {
-    .signature > * { animation: dissolve-name 10s steps(36) infinite; }
-  }
-}
-@keyframes dissolve-name {
-  0%, 54%, 92%, 100% { mask-position: var(--column, 0%) 0%; }
-  64%, 82% { mask-position: var(--column, 0%) 100%; }
+.signature canvas[hidden] { display: none; }
+.signature canvas {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: calc(100% * 500 / 404); max-width: none; height: auto;
 }
 .header nav { display: flex; gap: clamp(25px, 3vw, 58px); height: 100%; }
 .header nav a {
