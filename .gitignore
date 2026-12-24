@@ -1,0 +1,17 @@
+node_modules/
+dist/
+dist-review/
+dist-local/
+.vite/
+*.local
+*.log
+.DS_Store
+__pycache__/
+dist-pages/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+.idea/
+.vscode/
+dist-release/

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 404 84" role="img" aria-label="byreverse">
+  <title>byreverse</title>
+  <defs>
+    <!-- The short, notched shoulder repeats the return cut of the app mark. -->
+    <path id="r" d="M0 46V1h14v8C18 2 23-1 34 0l-5 14c-9-1-14 3-14 13v19Z"/>
+    <path id="e" fill-rule="evenodd" d="M47 27H14c1 6 5 9 11 9 5 0 8-1.6 10.3-4.8L47 34.8C43.1 43 35.1 47 24.4 47 9.2 47 0 37.5 0 23.4 0 9.8 9.9 0 24 0 39 0 49 10.4 47 27Zm-33-8.6h19.2c-.6-5.1-4.1-8-9.2-8s-9 2.8-10 8Z"/>
+    <path id="v" d="M0 1h15.5L25 31 35 1h15L33 46H16Z"/>
+    <path id="s" d="M29.8 15c-.8-3.6-3.9-5.4-8.8-5.4-4 0-6.1 1.4-6.1 3.5 0 2.4 2.6 3.4 10.3 4.6C38.5 19.6 44 23.1 44 31.9 44 41 35.9 47 22.5 47 9 47 1 42.3 0 32.1l13.5-1.5c.7 4.3 4.1 6.5 9.6 6.5 4.7 0 6.9-1.3 6.9-3.7 0-2.4-2.3-3.5-11.2-4.9C6.9 26.6 1.5 22.7 1.5 14.8 1.5 5.6 9.4 0 22 0c12.4 0 19.6 4.7 20.9 13.6Z"/>
+  </defs>
+  <g transform="translate(13 18) skewX(-10)" fill="#f5f5fb">
+    <g fill="none" stroke="#dedbf9" stroke-width="3.3" stroke-linejoin="round">
+      <path d="M1 44V-14h12V7C16 3 21 1 27 1c12 0 20 9 20 22.5S39 46 27 46c-6 0-11-2-14-6v4ZM13 23.5C13 31 17 35 23.5 35S34 31 34 23.5 30 12 23.5 12 13 16 13 23.5Z"/>
+      <path d="M49 3h13l10 28L82 3h13L75 51c-3.4 8.2-8.6 11-17 11h-8l4-10h4c4.3 0 6-1.4 7.7-6.5Z"/>
+    </g>
+    <use href="#r" x="101"/>
+    <use href="#e" x="131"/>
+    <use href="#v" x="177"/>
+    <use href="#e" x="224"/>
+    <use href="#r" x="275"/>
+    <use href="#s" x="305"/>
+    <use href="#e" x="351"/>
+  </g>
+</svg>
