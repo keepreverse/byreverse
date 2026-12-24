@@ -16,7 +16,10 @@ import { useTabTitle } from './useTabTitle'
 import { Wordmark } from './Wordmark'
 import './styles.css'
 
-const ScrollTest = !import.meta.env.SSR && new URLSearchParams(location.search).get('scroll') === '1'
+const query = new URLSearchParams(location.search)
+const probe = query.get('scroll') === '2' && /\/(portfolio|pricing)\/?$/.test(location.pathname)
+const probePath = probe ? query.get('steps') ?? '' : ''
+const ScrollTest = !import.meta.env.SSR && query.get('scroll') === '1'
   ? lazy(() => import('./ScrollTest')) : null
 
 const routes = [
@@ -28,6 +31,7 @@ const Header = memo(function Header({ staticLogo }: { staticLogo: boolean }) {
   const next = lang === 'en' ? 'ru' : 'en'
   const bar = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
+    if (probe && probePath === 'pj') return
     const header = bar.current!
     // Even a single large scroll event starts the same time-based crossfade.
     // No layout reads, scroll-distance ramp, route resets or debounce timer.
@@ -86,7 +90,7 @@ function Content({ page, id, entry, hideMedia }: { hideMedia: boolean; page: Pag
 }
 
 function Layout() {
-  const [off, setOff] = useState<string[]>([])
+  const [off, setOff] = useState<string[]>(probe ? ['title','logo','bg','media'] : [])
   useTabTitle(!off.includes('title'))
   const { pathname, key } = useLocation()
   const type = useNavigationType()
@@ -102,12 +106,15 @@ function Layout() {
 
   return <>
     {!off.includes('bg') && <Atmosphere/>}
-    <Header staticLogo={off.includes('logo')}/>
+    {probe && !['p', 'pj'].includes(probePath)
+      ? <div id="probe-space" style={{ height: 'calc(var(--bar) + var(--top))' }}/>
+      : <Header staticLogo={off.includes('logo')}/>}
     <main data-route={page} id="content" className={page === 'home' ? 'home' : 'page'} tabIndex={-1}>
       <CatalogueProvider><Content hideMedia={off.includes('media')} page={page} id={detail?.params.id} entry={key}/></CatalogueProvider>
     </main>
     <footer className="footer">© {new Date().getFullYear()} <span lang="en">made by reverse</span></footer>
-    <ScrollRestoration/>
+    {(!probe || probePath !== 'jp') &&
+      <ScrollRestoration storageKey={probe ? 'probe-scroll' : undefined}/>}
     {ScrollTest && <Suspense fallback={null}><ScrollTest off={off} change={setOff} route={page}/></Suspense>}
   </>
 }
@@ -118,6 +125,14 @@ const router = createRouter([{ path: '*', element: <Layout/> }], {
   basename: offline ? '/' : import.meta.env.BASE_URL.replace(/\/$/, '') || '/',
 })
 
-createRoot(document.getElementById('root')!).render(<StrictMode>
+const root = createRoot(document.getElementById('root')!)
+root.render(<StrictMode>
   <LanguageProvider><RouterProvider router={router}/></LanguageProvider>
 </StrictMode>)
+
+if (probe) {
+  import('./scrollProbe').then(({ startProbe }) => startProbe(probePath, () => {
+    root.unmount()
+    router.dispose()
+  }))
+}
