@@ -477,7 +477,7 @@ h2 { font-size: clamp(15px, 1.12vw, 20px); font-weight: 490; letter-spacing: .02
 }
 @media (max-width: 700px) {
   html { scrollbar-gutter: auto; }
-  :root { --gutter: 4vw; --bar: 92px; --control: 46px; --radius: 10px; --top: max(10px, env(safe-area-inset-top)); }
+  :root { --gutter: 4vw; --bar: 92px; --foot: 36px; --control: 46px; --radius: 10px; --top: max(10px, env(safe-area-inset-top)); }
   .header {
     grid-template-columns: 1fr auto; grid-template-rows: 44px 44px; align-content: center;
     padding-inline: 5vw;
@@ -496,7 +496,10 @@ h2 { font-size: clamp(15px, 1.12vw, 20px); font-weight: 490; letter-spacing: .02
   .playback { width: 40px; height: 40px; right: 10px; bottom: 10px; }
   .plane .playback { width: 30px; height: 30px; right: 7px; bottom: 7px; overflow: visible; }
   .plane .playback::before { content: ''; position: absolute; inset: -7px; }
-  .portfolio { --gap: 3.1vw; padding-block: clamp(24px, 4svh, 42px); }
+  /* Keep the scroll boundary stable while the mobile toolbar collapses. */
+  .portfolio { --gap: 3.1vw; }
+  .portfolio, .pricing { padding-block: clamp(24px, 6.6vw, 36px); }
+  .portfolio, .pricing, .footer { overflow-anchor: none; }
   .viewer { width: 98%; --stage-h: min(60svh, calc(100svh - var(--bar) - var(--top) - var(--foot) - 151px), 107vw); }
   .viewer-item { width: min(100% - 6px, var(--stage-h) * var(--ratio)); }
   .neighbor svg { width: 23px; height: 23px; }

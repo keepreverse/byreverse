@@ -154,11 +154,35 @@ def run(browser, width, height, touch):
     page.close()
 
 
+def check_mobile_boundary(browser):
+    # Exercise changes in available height at a fixed phone width. This tests
+    # page geometry, independent of the platform's native rubber band physics.
+    page = browser.new_page(viewport=dict(width=390, height=640), is_mobile=True, has_touch=True)
+    for route in ('portfolio', 'pricing'):
+        page.goto(BASE + route + '/')
+        page.wait_for_selector('.work-grid, .services')
+        page.evaluate('document.fonts.ready')
+        page.wait_for_timeout(350)
+        page.evaluate('scrollTo(0, document.documentElement.scrollHeight)')
+        positions = set()
+        for height in (640, 700, 732, 754, 732, 640):
+            page.set_viewport_size(dict(width=390, height=height))
+            positions.add(tuple(page.evaluate("""async () => {
+                await new Promise(requestAnimationFrame)
+                const footer = document.querySelector('.footer')
+                return [document.scrollingElement.scrollHeight, footer.offsetTop, footer.offsetHeight]
+            }""")))
+        assert len(positions) == 1, (route, positions)
+        print('OK', browser.browser_type.name, route, 'stable mobile footer', positions, flush=True)
+    page.close()
+
+
 with sync_playwright() as pw:
     for engine in (pw.chromium, pw.webkit):
         path = os.getenv('CHROME_BIN') if engine == pw.chromium else engine.executable_path
         browser = engine.launch(executable_path=path)
         try:
+            check_mobile_boundary(browser)
             for viewport in ((390, 665, True), (1366, 768, False)):
                 run(browser, *viewport)
         finally:
