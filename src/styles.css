@@ -23,7 +23,6 @@
 * { box-sizing: border-box; }
 body, h1, h2, p { margin: 0; }
 html { scrollbar-width: thin; scrollbar-color: #484850 transparent; scrollbar-gutter: stable both-edges; scroll-padding-block-start: calc(var(--bar) + var(--top) + 1rem); }
-html[data-toolbar-moving] { overscroll-behavior-y: none; }
 [hidden] { display: none !important; }
 body { text-transform: uppercase; }
 #root {
@@ -477,7 +476,14 @@ h2 { font-size: clamp(15px, 1.12vw, 20px); font-weight: 490; letter-spacing: .02
   .showcase h1 { font-size: 2.12vw; margin-bottom: 5svh; }
 }
 @media (max-width: 700px) {
-  html { scrollbar-gutter: auto; }
+  html { scrollbar-gutter: auto; scrollbar-width: auto; scrollbar-color: auto; scroll-padding-block-start: auto; }
+  main :is(a, button) { scroll-margin-block-start: calc(var(--bar) + var(--top) + 1rem); }
+  /* The document owns the scroll. Keep the header in the normal flow and
+     clip the moving texture to the page without creating a scroll container. */
+  #root { position: relative; padding-top: 0; }
+  .header { position: sticky; }
+  .atmosphere { position: absolute; inset: 0; height: auto; overflow: clip; }
+  .fold-high { position: sticky; inset: 0 auto auto; height: 100lvh; scale: 1.1; }
   :root { --gutter: 4vw; --bar: 92px; --foot: 36px; --control: 46px; --radius: 10px; --top: max(10px, env(safe-area-inset-top)); }
   .header {
     grid-template-columns: 1fr auto; grid-template-rows: 44px 44px; align-content: center;
@@ -500,7 +506,6 @@ h2 { font-size: clamp(15px, 1.12vw, 20px); font-weight: 490; letter-spacing: .02
   /* Keep the scroll boundary stable while the mobile toolbar collapses. */
   .portfolio { --gap: 3.1vw; }
   .portfolio, .pricing { padding-block: clamp(24px, 6.6vw, 36px); }
-  .portfolio, .pricing, .footer { overflow-anchor: none; }
   .viewer { width: 98%; --stage-h: min(60svh, calc(100svh - var(--bar) - var(--top) - var(--foot) - 151px), 107vw); }
   .viewer-item { width: min(100% - 6px, var(--stage-h) * var(--ratio)); }
   .neighbor svg { width: 23px; height: 23px; }

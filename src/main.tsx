@@ -13,7 +13,6 @@ import { Empty } from './Interface'
 import { CatalogueProvider, useCatalogue } from './CatalogueProvider'
 import { useWarmPreviews } from './useWarmPreviews'
 import { useTabTitle } from './useTabTitle'
-import { useSafariToolbar } from './useSafariToolbar'
 import { Wordmark } from './Wordmark'
 import './styles.css'
 
@@ -90,7 +89,6 @@ function Layout() {
   const detail = matchPath('/portfolio/:id', pathname)
   const page: Page = detail ? 'detail' :
     routes.find(([path]) => matchPath(path, pathname))?.[1] ?? 'unknown'
-  useSafariToolbar(page === 'portfolio' || page === 'pricing')
   const last = useRef<Page>(page)
   useLayoutEffect(() => {
     const withinViewer = page === 'detail' && last.current === 'detail'

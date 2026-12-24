@@ -177,42 +177,48 @@ def check_mobile_boundary(browser):
     page.close()
 
 
-def check_toolbar_guard(browser):
-    # Headless WebKit has no iOS toolbar. Emulate the difference between
-    # 100lvh and the visible height and verify only the site's CSS response.
+def check_continuous_drag(browser):
     page = browser.new_page(viewport=dict(width=390, height=640), is_mobile=True, has_touch=True)
-    page.add_init_script("""{
-        const supports = CSS.supports.bind(CSS)
-        CSS.supports = (...args) => args[0] === '-webkit-touch-callout' || supports(...args)
-    }""")
-    root = page.locator('html')
+    session = page.context.new_cdp_session(page)
+
+    def send(kind, y=None):
+        points = [] if y is None else [dict(x=192, y=y)]
+        session.send('Input.dispatchTouchEvent', dict(type=kind, touchPoints=points))
+
     for route in ('portfolio', 'pricing'):
         page.goto(BASE + route + '/')
         page.wait_for_selector('.work-grid, .services')
         page.evaluate('document.fonts.ready')
         page.wait_for_timeout(350)
-        page.evaluate("document.querySelector('.atmosphere').style.height='734px'")
-        expect(root).to_have_css('overscroll-behavior-y', 'auto')
-        page.evaluate('scrollTo(0, 100)')
-        expect(root).to_have_css('overscroll-behavior-y', 'none')
-        page.evaluate('scrollTo(0, document.documentElement.scrollHeight)')
-        page.set_viewport_size(dict(width=390, height=734))
-        expect(root).to_have_css('overscroll-behavior-y', 'auto', timeout=1200)
-        page.evaluate('scrollTo(0, 0)')
-        page.wait_for_function('scrollY === 0')
-        page.evaluate('scrollTo(0, 100)')
-        page.wait_for_timeout(80)
-        expect(root).to_have_css('overscroll-behavior-y', 'auto')
-        page.set_viewport_size(dict(width=390, height=640))
-        page.evaluate('scrollTo(0, 150)')
-        expect(root).to_have_css('overscroll-behavior-y', 'none')
-        page.evaluate("window.dispatchEvent(new Event('touchstart'))")
-        expect(root).to_have_css('overscroll-behavior-y', 'auto', timeout=200)
-        page.evaluate('scrollTo(0, 175)')
-        expect(root).to_have_css('overscroll-behavior-y', 'none')
-        page.evaluate('scrollTo(0, 0)')
-        expect(root).to_have_css('overscroll-behavior-y', 'auto', timeout=200)
-        print('OK', browser.browser_type.name, route, 'toolbar overlap, recovery and top edge', flush=True)
+        page.evaluate("""() => {
+            window.interruptions = []
+            const root = document.scrollingElement
+            window.watch = () => {
+                if (getComputedStyle(root).overscrollBehaviorY !== 'auto') interruptions.push('overscroll')
+                if (Math.abs(document.querySelector('.header').getBoundingClientRect().top) > 1)
+                    interruptions.push('header')
+                requestAnimationFrame(watch)
+            }
+            for (const type of ['touchstart','touchmove','touchend'])
+                window.addEventListener(type, ev => {
+                    if (ev.defaultPrevented) interruptions.push(type)
+                }, {passive: true})
+            scrollTo(0, root.scrollHeight - innerHeight - 130)
+            watch()
+        }""")
+        send('touchStart', 565)
+        for y in range(545, 315, -20):
+            send('touchMove', y)
+        page.wait_for_timeout(620)
+        assert page.evaluate('Math.abs(scrollY+innerHeight-document.scrollingElement.scrollHeight)<2')
+        for y in range(305, 145, -20):
+            send('touchMove', y)
+        for y in range(185, 525, 20):
+            send('touchMove', y)
+        send('touchEnd')
+        assert page.evaluate('scrollY+innerHeight < document.scrollingElement.scrollHeight - 50')
+        assert page.evaluate('interruptions') == []
+        print('OK', route, 'drag, pause, continue, reverse without lifting', flush=True)
     page.close()
 
 
@@ -222,7 +228,8 @@ with sync_playwright() as pw:
         browser = engine.launch(executable_path=path)
         try:
             check_mobile_boundary(browser)
-            check_toolbar_guard(browser)
+            if engine == pw.chromium:
+                check_continuous_drag(browser)
             for viewport in ((390, 665, True), (1366, 768, False)):
                 run(browser, *viewport)
         finally:
