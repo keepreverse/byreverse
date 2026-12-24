@@ -1,16 +1,13 @@
 import { useEffect } from 'react'
 
-// Nine occupied slots throughout. The code pair travels through the word,
-// wraps around the two edges, then resolves in the opposite direction.
-// The last frame differs from the first by one glyph, just like the other stops.
+// Decode from the left while the tail of "reverse" is still visible.
+// The cipher reaches the far edge before "by" resolves there.
 export const titleLoop = [
   'byreverse',
-  'by:everse', 'by/3verse', 'by/0xerse', 'by/d37rse',
-  'by/de5:se', 'by/des:9e', 'by/desi9n',
-  'by/design',
-  'b7/design', '87/design', '0x/design',
-  'x/design0', '/design0x',
-  'design/0x', 'design/87', 'design/b7',
+  'by:everse', 'b7/everse', '87/3verse', '0x/3verse',
+  'd3/3verse', 'de5:verse', 'des:7erse', 'desi93rse',
+  'desig4/se', 'desig4/5e', 'design/53', 'design/0x',
+  'design/8x', 'design/b7',
   'design/by',
   'design/b7', 'design/83', 'design/5e', 'desig3/se',
   'desi73rse', 'des:verse', 'de/everse', 'd7reverse', '87reverse', 'b7reverse',
@@ -18,12 +15,7 @@ export const titleLoop = [
 
 const holds: Partial<Record<typeof titleLoop[number], number>> = {
   byreverse: 2800,
-  'by/design': 1700,
   'design/by': 1700,
-  '0x/design': 340,
-  'x/design0': 240,
-  '/design0x': 240,
-  'design/0x': 340,
 }
 
 export function useTabTitle() {
