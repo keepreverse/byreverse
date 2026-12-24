@@ -10,11 +10,11 @@ export const titleLoop = [
   'design/8x', 'design/b7',
   'design/by',
   'design/b7', 'design/83', 'design/5e', 'desig3/se',
-  'desi73rse', 'des:verse', 'de/everse', 'd0reverse', '10reverse', '_0reverse',
+  'desi73rse', 'des:verse', 'de/everse', 'd0/everse', 'd0reverse', '10reverse', '_0reverse',
 ] as const
 
 const holds: Partial<Record<typeof titleLoop[number], number>> = {
-  byreverse: 2800,
+  __reverse: 2800,
   'design/by': 1700,
 }
 
