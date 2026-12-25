@@ -80,8 +80,7 @@ def check_header(page):
     expect(links).to_have_count(4)
     expect(page.locator('.brand img')).to_have_attribute('alt', 'byreverse')
     title = page.title()
-    assert title.startswith('by') and len(title) == len('byreverse'), title
-    assert sum(a != b for a, b in zip(title, 'byreverse')) <= 2, title
+    assert re.fullmatch(r'[a-z0-9_/:]{9}', title) and 'byreverse' not in title, title
     expect(page.locator('footer')).to_contain_text('made by reverse')
     expect(page.locator(LANGUAGE)).to_have_count(1)
     expect(page.locator(NAV + '[aria-current="page"]')).to_have_count(1)

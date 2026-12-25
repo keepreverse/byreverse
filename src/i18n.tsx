@@ -57,9 +57,11 @@ const LanguageContext = createContext<{
 
 // The two alphabets live in separate WOFF2 files. Warm both as soon as the
 // stylesheet is ready, so a first language change never paints fallback text.
-const fonts = Promise.allSettled(['Manrope Variable', 'Unbounded Variable'].map(
-  family => document.fonts.load('600 16px "' + family + '"', 'AaЯя'),
-))
+const fonts = Promise.allSettled([
+  document.fonts.load('600 16px "Manrope Variable"', 'AaЯя'),
+  document.fonts.load('600 16px "Unbounded Variable"', 'AaЯя'),
+  document.fonts.load('470 20px "Price figures"', '0123456789, ₽'),
+])
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLang] = useState<Language>(() => {

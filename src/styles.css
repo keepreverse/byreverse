@@ -430,6 +430,14 @@ h2 { font-size: clamp(15px, 1.12vw, 20px); font-weight: 490; letter-spacing: .02
   display: flex; align-items: baseline; gap: .3em;
 }
 .service strong.quote { font-size: clamp(14px, 1vw, 17px); letter-spacing: .022em; line-height: 1.4; }
+/* Inline the Unbounded 470 numerals, separators and ruble sign (SIL OFL).
+   Opening Pricing must not fetch the entire Latin Extended font for ₽. */
+@font-face {
+  font-family: 'Price figures';
+  font-weight: 470;
+  src: url('./assets/price-figures.woff2?inline') format('woff2');
+}
+.price { font-family: 'Price figures', var(--display); }
 .price small { font: 660 .5em 'Manrope Variable', sans-serif; letter-spacing: .06em; color: var(--secondary); }
 .order-link { grid-area: 1 / 4 / 3 / 5; min-height: 46px; padding: .8em 1.72em; }
 

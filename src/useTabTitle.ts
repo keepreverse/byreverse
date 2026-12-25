@@ -1,22 +1,24 @@
 import { useEffect } from 'react'
 
-// Decode from the left while the tail of "reverse" is still visible.
-// The cipher reaches the far edge before "by" resolves there.
-export const titleLoop = [
-  '__reverse',
-  '_7:everse', '17/everse', '87/3verse', '0x/3verse',
-  'd3/3verse', 'de5:verse', 'des:7erse', 'desi93rse',
-  'desig4/se', 'desig4/5e', 'design/53', 'design/0x',
-  'design/8x', 'design/b7',
-  'design/by',
-  'design/b7', 'design/83', 'design/5e', 'desig3/se',
-  'desi73rse', 'des:verse', 'de/everse', 'd0/everse', 'd0reverse', '10reverse', '_0reverse',
-] as const
+// Each frame has nine slots. The slash travels with "by", keeping the
+// moving pair separate from the letters it uncovers on the right.
+const frames: [text: string, ms: number][] = [
+  ['__reverse', 2800],
+  ['_7:everse', 155], ['17/everse', 155], ['87/3verse', 155], ['0x/3verse', 155],
+  ['d3/3verse', 155], ['de5:verse', 155], ['des:7erse', 155], ['desi93rse', 155],
+  ['desig4/se', 155], ['desig4/5e', 155], ['design/53', 155], ['design/0x', 155],
+  ['design/8x', 155], ['design/b7', 155],
+  ['design/by', 1700],
 
-const holds: Partial<Record<typeof titleLoop[number], number>> = {
-  __reverse: 2800,
-  'design/by': 1700,
-}
+  // Hold the pair still while the rest of the line encodes.
+  ['d3sign/by', 150], ['03s1gn/by', 150], ['0x51g4/by', 150], ['0x7194/by', 240],
+  ['0x7194by/', 205], ['0x719by/e', 175], ['0x71by/se', 145],
+  ['0x7by/rse', 135], ['0xby/erse', 145], ['0by/verse', 175], ['by/everse', 235],
+
+  // A single short dropout and echo, then the slash resolves into "r".
+  ['87/everse', 85], ['by/everse', 95], ['__/everse', 100],
+]
+export const titleLoop = frames.map(([text]) => text)
 
 export function useTabTitle(enabled: boolean) {
   useEffect(() => {
@@ -26,9 +28,9 @@ export function useTabTitle(enabled: boolean) {
     let timer = 0
 
     function tick(index: number) {
-      const frame = titleLoop[index]!
+      const [frame, delay] = frames[index]!
       if (document.title !== frame) document.title = frame
-      timer = window.setTimeout(() => tick((index + 1) % titleLoop.length), holds[frame] ?? 155)
+      timer = window.setTimeout(() => tick((index + 1) % frames.length), delay)
     }
 
     function reset() {

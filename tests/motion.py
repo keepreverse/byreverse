@@ -142,7 +142,7 @@ def run(browser, width, height, touch):
       firstBar === document.querySelector('.header') && window.firstHome === document.querySelector('.showcase') &&
       origGrid===document.querySelector('.work-grid') && reveals.length >= 3''')
     page.emulate_media(reduced_motion='reduce')
-    expect(page).to_have_title('byreverse')
+    expect(page).to_have_title('__reverse')
     expect(page.locator('.signature canvas')).to_be_hidden()
     page.wait_for_function("fold.getAnimations().length === 0")
     nav.nth(1).click()
@@ -152,6 +152,26 @@ def run(browser, width, height, touch):
     page.wait_for_function("getComputedStyle(firstBar,'::before').opacity === '1'")
     print('OK', browser.browser_type.name, width, height, 'identity, state, passive motion, tap, history, reduced motion', flush=True)
     page.close()
+
+
+def check_price_fonts(browser):
+    for lang in ('en', 'ru'):
+        page = browser.new_page(viewport=dict(width=390, height=665), is_mobile=True, has_touch=True)
+        page.add_init_script(f"localStorage.setItem('reverse.language', '{lang}')")
+        page.goto(BASE)
+        page.wait_for_selector('.header')
+        page.evaluate('document.fonts.ready')
+        assert page.evaluate("""[...document.fonts].some(face =>
+            face.family.includes('Price figures') && face.status === 'loaded')""")
+        late = []
+        page.on('request', lambda req: late.append(req.url) if req.resource_type == 'font' else None)
+        page.locator('.header nav a').nth(2).tap()
+        page.wait_for_selector('.price')
+        page.evaluate('document.fonts.ready')
+        assert not late, late
+        expect(page.locator('.price').first).to_contain_text('₽')
+        print('OK', browser.browser_type.name, lang, 'pricing fonts ready on home', flush=True)
+        page.close()
 
 
 def check_mobile_boundary(browser):
@@ -227,6 +247,7 @@ with sync_playwright() as pw:
         path = os.getenv('CHROME_BIN') if engine == pw.chromium else engine.executable_path
         browser = engine.launch(executable_path=path)
         try:
+            check_price_fonts(browser)
             check_mobile_boundary(browser)
             if engine == pw.chromium:
                 check_continuous_drag(browser)

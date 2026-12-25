@@ -115,7 +115,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), serve) as server:
     for path in paths + ['404.html']:
         with urllib.request.urlopen(base + path) as response:
             html = response.read().decode()
-            assert response.status == 200 and '<title>byreverse</title>' in html, path
+            assert response.status == 200 and '<title>__reverse</title>' in html, path
             assert 'content="noindex"' in html
     print('OK all 14 static entry points and 404 document', flush=True)
     with sync_playwright() as pw:
