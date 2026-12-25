@@ -17,8 +17,11 @@ const frames: [text: string, ms: number][] = [
   ['0x7194by/', 205], ['0x719by/e', 175], ['0x71by/se', 145],
   ['0x7by/rse', 135], ['0xby/erse', 145], ['0by/verse', 175], ['by/everse', 235],
 
-  // The next loop supplies the final off state, with no reset frame.
-  ['byreverse', 420], ['__reverse', 300], ['byreverse', 340],
+  // Two unequal pulses, then only fragments of the prefix relight.
+  // Leave the suffix untouched through the loop boundary.
+  ['byreverse', 420], ['__reverse', 230], ['byreverse', 210],
+  ['b_reverse', 85], ['__reverse', 115], ['_yreverse', 70],
+  ['__reverse', 90], ['b_reverse', 60],
 ]
 export const titleLoop = frames.map(([text]) => text)
 

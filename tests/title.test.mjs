@@ -33,5 +33,8 @@ test('by crosses all eight positions before a brief echo and release', () => {
   assert.ok(start > 0 && back.slice(0, start).every(frame => frame.endsWith('/by')))
   assert.match(back[start - 1], /^[0-9x]{6}\/by$/)
   assert.deepEqual(back.slice(start, start + 7).map(frame => frame.indexOf('by/')), [6, 5, 4, 3, 2, 1, 0])
-  assert.deepEqual([...back.slice(-3), titleLoop[0]], ['byreverse', '__reverse', 'byreverse', '__reverse'])
+  const fade = [...back.slice(start + 7), titleLoop[0]]
+  assert.ok(fade.every(frame => frame.endsWith('reverse')))
+  assert.deepEqual(fade.map(frame => frame.slice(0, 2)),
+    ['by', '__', 'by', 'b_', '__', '_y', '__', 'b_', '__'])
 })
