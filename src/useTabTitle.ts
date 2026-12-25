@@ -1,22 +1,24 @@
 import { useEffect } from 'react'
 
+const holdMs = 1190
+
 // Each frame has nine slots. The slash travels with "by", keeping the
 // moving pair separate from the letters it uncovers on the right.
 const frames: [text: string, ms: number][] = [
-  ['__reverse', 2800],
+  ['__reverse', holdMs],
   ['_7:everse', 155], ['17/everse', 155], ['87/3verse', 155], ['0x/3verse', 155],
   ['d3/3verse', 155], ['de5:verse', 155], ['des:7erse', 155], ['desi93rse', 155],
   ['desig4/se', 155], ['desig4/5e', 155], ['design/53', 155], ['design/0x', 155],
   ['design/8x', 155], ['design/b7', 155],
-  ['design/by', 1700],
+  ['design/by', holdMs],
 
   // Hold the pair still while the rest of the line encodes.
   ['d3sign/by', 150], ['03s1gn/by', 150], ['0x51g4/by', 150], ['0x7194/by', 240],
   ['0x7194by/', 205], ['0x719by/e', 175], ['0x71by/se', 145],
   ['0x7by/rse', 135], ['0xby/erse', 145], ['0by/verse', 175], ['by/everse', 235],
 
-  // A single short dropout and echo, then the slash resolves into "r".
-  ['87/everse', 85], ['by/everse', 95], ['__/everse', 100],
+  // The next loop supplies the final off state, with no reset frame.
+  ['byreverse', 420], ['__reverse', 300], ['byreverse', 340],
 ]
 export const titleLoop = frames.map(([text]) => text)
 

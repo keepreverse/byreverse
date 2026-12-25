@@ -8,11 +8,9 @@ test('tab title closes its cipher loop without a blank or a reset frame', () => 
   for (const [i, title] of titleLoop.entries()) {
     const next = titleLoop[(i + 1) % titleLoop.length]
     assert.match(title, /^[a-z0-9_/:]{9}$/)
-    assert.ok(!title.includes('byreverse'))
-    if (title.includes('reverse')) assert.equal(title, '__reverse')
     assert.notEqual(title, next)
   }
-  assert.equal([...titleLoop.at(-1)].filter((c, i) => c !== titleLoop[0][i]).length, 1)
+  assert.equal(titleLoop.filter(frame => frame === 'byreverse').length, 2)
 })
 
 test('the cipher reveals design on the left before by resolves on the right', () => {
@@ -35,5 +33,5 @@ test('by crosses all eight positions before a brief echo and release', () => {
   assert.ok(start > 0 && back.slice(0, start).every(frame => frame.endsWith('/by')))
   assert.match(back[start - 1], /^[0-9x]{6}\/by$/)
   assert.deepEqual(back.slice(start, start + 7).map(frame => frame.indexOf('by/')), [6, 5, 4, 3, 2, 1, 0])
-  assert.deepEqual(back.slice(-3).map(frame => frame.includes('by')), [false, true, false])
+  assert.deepEqual([...back.slice(-3), titleLoop[0]], ['byreverse', '__reverse', 'byreverse', '__reverse'])
 })
