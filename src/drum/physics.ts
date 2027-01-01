@@ -69,35 +69,42 @@ export function releaseVelocity(points: Sample[], now: number) {
   if (ms < 6) return 0
   const speed = 1000 * (last.pos - start.pos) / ms
   const freshness = clamp((80 - (now - last.at)) / 50, 0, 1)
-  return Math.abs(speed) < .78 ? 0 : clamp(speed * freshness, -20, 20)
+  return Math.abs(speed) < .55 ? 0 : clamp(speed * freshness, -20, 20)
 }
 
-export type Motion = { origin: number; velocity: number; target: number; coast: number }
+export type Motion = { origin: number; velocity: number; target: number; coast: number; arrival: number }
 
 export function glide(origin: number, velocity = 0, target?: number): Motion {
-  const stop = target ?? Math.round(origin + clamp(velocity * .19, -3.58, 3.58))
+  const stop = target ?? Math.round(origin + clamp(velocity * .31, -4.6, 4.6))
   const span = stop - origin
-  // Leave enough distance for critical damping to absorb the residual velocity.
-  const v = span * velocity > 0 ? Math.sign(span) * Math.min(Math.abs(velocity), 6 * Math.abs(span)) : 0
-  return { origin, velocity: v, target: stop, coast: Math.min(.18, Math.abs(v) * .022) }
+  const distance = Math.abs(span)
+  const direction = Math.sign(span)
+  // Coast into the final half-slot. A single button step springs from rest.
+  const travel = Math.max(0, distance - (velocity ? .5 : 1))
+  // Keep queued keyboard steps responsive even when several arrive in one frame.
+  const speed = clamp(velocity * direction, 4 * travel, 7 * distance)
+  const arrival = Math.min(6.6, Math.sqrt(speed * speed + 24 * travel))
+  const coast = travel ? 2 * travel / (speed + arrival) : 0
+  return { origin, target: stop, velocity: direction * speed, coast, arrival: direction * arrival }
 }
 
-// Exact time-domain solution. No per-frame integration or velocity-dependent overshoot.
+// Match both position and velocity at the handoff to a lightly overshooting spring.
 export function advance(motion: Motion, seconds: number) {
-  const { origin, velocity, target, coast } = motion
-  const friction = 5.5
-  const decay = Math.exp(-friction * Math.min(coast, seconds))
-  const x = origin + velocity * (1 - decay) / friction
-  const v = velocity * decay
-  if (seconds < coast) return { pos: x, speed: v, done: false }
+  const { origin, velocity, target, coast, arrival } = motion
+  if (seconds < coast) {
+    const speed = velocity + (arrival - velocity) * seconds / coast
+    return { pos: origin + (velocity + speed) * seconds / 2, speed, done: false }
+  }
 
   const t = seconds - coast
-  const stiffness = 22
-  const initial = x - target
-  const slope = v + stiffness * initial
-  const factor = Math.exp(-stiffness * t)
-  const offset = (initial + slope * t) * factor
-  const speed = (v - stiffness * slope * t) * factor
+  const damping = 14
+  const frequency = 14
+  const initial = origin + (velocity + arrival) * coast / 2 - target
+  const sine = (arrival + damping * initial) / frequency
+  const factor = Math.exp(-damping * t)
+  const c = Math.cos(frequency * t), s = Math.sin(frequency * t)
+  const offset = factor * (initial * c + sine * s)
+  const speed = factor * frequency * (sine * c - initial * s) - damping * offset
   const done = Math.abs(offset) < .0006 && Math.abs(speed) < .014
   return done ? { pos: target, speed: 0, done } : { pos: target + offset, speed, done }
 }

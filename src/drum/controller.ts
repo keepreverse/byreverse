@@ -149,7 +149,7 @@ export function controlDrum({ surface, stage, initial, bufferAll, update }: Opti
     if (frame) start()
     drag = {
       pointer: e.pointerId, x: e.clientX, y: e.clientY, origin: position,
-      scale: onDial ? interval : size, moved: false, samples: [{ at: e.timeStamp, pos: position }],
+      scale: onDial ? interval : size * .9, moved: false, samples: [{ at: e.timeStamp, pos: position }],
     }
     const owner = hit.closest('a,button') ?? surface
     owner.setPointerCapture(e.pointerId)

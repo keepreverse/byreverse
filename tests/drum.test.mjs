@@ -107,27 +107,28 @@ test('slow drags snap, moderate flicks carry, fast throws are capped', () => {
   assert.equal(glide(3.42).target, 3)
   assert.equal(glide(-3.55).target, -4)
   assert.equal(glide(3.42, 6).target, 5)
-  assert.equal(glide(3.42, -7).target, 2)
-  assert.equal(glide(.3, 40).target, 4)
-  assert.equal(glide(-.3, -40).target, -4)
+  assert.equal(glide(3.42, -7).target, 1)
+  assert.equal(glide(0, 9).target, 3)
+  assert.equal(glide(0, 40).target, 5)
+  assert.equal(glide(0, -40).target, -5)
 })
 
-test('friction and critical damping finish exactly with no overshoot at 60/144Hz', () => {
+test('a small spring rebound settles on the exact slot at 60/144Hz', () => {
   for (const speed of [-20, -8, -3, -1.5, 0, 1, 3.2, 7.1, 20]) {
     for (let i = -10; i <= 10; i++) {
       const m = glide(i / 10, speed)
       const times = []
       for (const hz of [60, 144]) {
-        let prev = Math.abs(m.target - m.origin)
+        const direction = Math.sign(m.target - m.origin)
+        let rebound = 0
         let result, frame = 0
         do {
           result = advance(m, frame++ / hz)
-          const remaining = Math.abs(result.pos - m.target)
-          assert.ok(remaining <= prev + .00001)
-          assert.ok((m.target - result.pos) * (m.target - m.origin) >= 0)
-          assert.ok(frame / hz < .95)
-          prev = remaining
+          rebound = Math.max(rebound, (result.pos - m.target) * direction)
+          assert.ok(frame / hz < 1)
         } while (!result.done)
+        assert.ok(rebound < .06)
+        if (direction) assert.ok(rebound > 0)
         assert.equal(result.pos, m.target)
         assert.equal(result.speed, 0)
         times.push((frame - 1) / hz)
