@@ -69,21 +69,26 @@ export function releaseVelocity(points: Sample[], now: number) {
   if (ms < 6) return 0
   const speed = 1000 * (last.pos - start.pos) / ms
   const freshness = clamp((80 - (now - last.at)) / 50, 0, 1)
-  return Math.abs(speed) < .55 ? 0 : clamp(speed * freshness, -20, 20)
+  return Math.abs(speed) < .4 ? 0 : clamp(speed * freshness, -20, 20)
 }
 
 export type Motion = { origin: number; velocity: number; target: number; coast: number; arrival: number }
 
+// Equal decay and angular frequency keep the small rebound as the spring slows.
+const springRate = 12
+
 export function glide(origin: number, velocity = 0, target?: number): Motion {
-  const stop = target ?? Math.round(origin + clamp(velocity * .31, -4.6, 4.6))
+  const stop = target ?? Math.round(origin + clamp(velocity * .41, -5.6, 5.6))
   const span = stop - origin
   const distance = Math.abs(span)
   const direction = Math.sign(span)
   // Coast into the final half-slot. A single button step springs from rest.
   const travel = Math.max(0, distance - (velocity ? .5 : 1))
-  // Keep queued keyboard steps responsive even when several arrive in one frame.
-  const speed = clamp(velocity * direction, 4 * travel, 7 * distance)
-  const arrival = Math.min(6.6, Math.sqrt(speed * speed + 24 * travel))
+  // Follow the finger's release speed. Only queued button steps need a push.
+  const speed = velocity ? clamp(velocity * direction, 0, Math.min(20, 7 * distance)) : 4 * travel
+  // Solve for the arrival speed that makes the coast and spring accelerations
+  // equal at the join, so the final pull into place has no sudden kick.
+  const arrival = Math.sqrt(speed ** 2 + 4 * springRate ** 2 * travel * distance) - 2 * springRate * travel
   const coast = travel ? 2 * travel / (speed + arrival) : 0
   return { origin, target: stop, velocity: direction * speed, coast, arrival: direction * arrival }
 }
@@ -97,16 +102,16 @@ export function advance(motion: Motion, seconds: number) {
   }
 
   const t = seconds - coast
-  const damping = 14
-  const frequency = 14
   const initial = origin + (velocity + arrival) * coast / 2 - target
-  const sine = (arrival + damping * initial) / frequency
-  const factor = Math.exp(-damping * t)
-  const c = Math.cos(frequency * t), s = Math.sin(frequency * t)
+  const sine = initial + arrival / springRate
+  const phase = springRate * t
+  const factor = Math.exp(-phase)
+  // The envelope shrinks monotonically, even between display frames.
+  if (factor * Math.hypot(initial, sine) < .00075) return { pos: target, speed: 0, done: true }
+  const c = Math.cos(phase), s = Math.sin(phase)
   const offset = factor * (initial * c + sine * s)
-  const speed = factor * frequency * (sine * c - initial * s) - damping * offset
-  const done = Math.abs(offset) < .0006 && Math.abs(speed) < .014
-  return done ? { pos: target, speed: 0, done } : { pos: target + offset, speed, done }
+  const speed = springRate * (factor * (sine * c - initial * s) - offset)
+  return { pos: target + offset, speed, done: false }
 }
 
 export function accentAt(colors: string[], position: number) {

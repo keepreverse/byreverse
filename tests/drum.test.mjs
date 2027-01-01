@@ -106,11 +106,22 @@ test('discard stale releases, respond to the most recent reversal', () => {
 test('slow drags snap, moderate flicks carry, fast throws are capped', () => {
   assert.equal(glide(3.42).target, 3)
   assert.equal(glide(-3.55).target, -4)
-  assert.equal(glide(3.42, 6).target, 5)
+  assert.equal(glide(3.42, 6).target, 6)
   assert.equal(glide(3.42, -7).target, 1)
-  assert.equal(glide(0, 9).target, 3)
-  assert.equal(glide(0, 40).target, 5)
-  assert.equal(glide(0, -40).target, -5)
+  assert.equal(glide(0, 9).target, 4)
+  assert.equal(glide(0, 40).target, 6)
+  assert.equal(glide(0, -40).target, -6)
+})
+
+test('a flick keeps its release speed and enters the spring without a kick', () => {
+  for (const speed of [-16, -5, 3, 10, 20]) {
+    const m = glide(.2, speed)
+    near(advance(m, 0).speed, speed)
+    const dt = 1e-6
+    const before = (m.arrival - advance(m, m.coast - dt).speed) / dt
+    const after = (advance(m, m.coast + dt).speed - m.arrival) / dt
+    assert.ok(Math.abs(before - after) < .01)
+  }
 })
 
 test('a small spring rebound settles on the exact slot at 60/144Hz', () => {
@@ -125,7 +136,7 @@ test('a small spring rebound settles on the exact slot at 60/144Hz', () => {
         do {
           result = advance(m, frame++ / hz)
           rebound = Math.max(rebound, (result.pos - m.target) * direction)
-          assert.ok(frame / hz < 1)
+          assert.ok(frame / hz < 1.25)
         } while (!result.done)
         assert.ok(rebound < .06)
         if (direction) assert.ok(rebound > 0)

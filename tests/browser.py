@@ -226,7 +226,7 @@ def drag(page):
     swipe(1.6, steps=3, stop=False)
     expect(page.locator(ACTIVE)).to_have_count(1)
     after = int(page.locator(ACTIVE).get_attribute('data-id').split('-')[1])
-    assert 3 <= after <= 7, after
+    assert 3 <= after <= 9, after
     swipe(.86, dy=-y + 10)
     check_center(page, after + 1)
     page.locator(ACTIVE + ' a').click()
