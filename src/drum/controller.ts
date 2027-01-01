@@ -160,7 +160,12 @@ export function controlDrum({ surface, stage, initial, bufferAll, update }: Opti
     const dx = e.clientX - drag.x
     const dy = e.clientY - drag.y
     if (!drag.moved) {
-      if (Math.abs(dx) < 5 || (e.pointerType === 'touch' && Math.abs(dy) > Math.abs(dx))) return
+      if (e.pointerType === 'touch' && Math.abs(dy) > 1.5 * Math.abs(dx)) {
+        // A vertical swipe on a locked surface must not turn into a tap.
+        if (Math.abs(dy) > 10) suppressClick = true
+        return
+      }
+      if (Math.abs(dx) < 5) return
       drag.moved = true
       suppressClick = true
       surface.classList.add('dragging')

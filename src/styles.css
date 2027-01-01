@@ -163,9 +163,14 @@ h1 { font-weight: 470; line-height: 1.23; letter-spacing: .01em; }
 }
 .headline-word { display: inline-block; white-space: nowrap; }
 .headline-word + .headline-word { color: #c8c8d1; font-weight: 350; }
+/* A one-finger drag belongs to the drum. Keep two-finger zoom available. */
+.drum, .drum .media-frame, .dial {
+  touch-action: none;
+  touch-action: pinch-zoom;
+}
 .drum {
   width: 100%; position: relative; isolation: isolate; user-select: none;
-  -webkit-user-select: none; touch-action: pan-y pinch-zoom; cursor: grab;
+  -webkit-user-select: none; cursor: grab;
 }
 .drum::before {
   content: ''; position: absolute; inset: 3% 0 -4%; pointer-events: none;
@@ -194,7 +199,7 @@ h1 { font-weight: 470; line-height: 1.23; letter-spacing: .01em; }
 .dial {
   position: relative; display: flex; overflow: hidden; width: clamp(198px, 17vw, 270px);
   height: clamp(44px, 5.5svh, 66px); align-items: center; margin-bottom: 1.2svh;
-  touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none;
+  user-select: none; -webkit-user-select: none;
 }
 .dial::after {
   content: ''; position: absolute; left: calc(50% - 1px); width: 2px; height: 42%;

@@ -489,24 +489,32 @@ def touch(browser):
         points = [] if x is None else [{'x': x, 'y': y, 'id': 0}]
         session.send('Input.dispatchTouchEvent', dict(type=event, touchPoints=points))
 
+    # Give the page room to scroll. A diagonal start must not cancel the drag.
+    overflow = page.add_style_tag(content='body { padding-bottom: 500px }')
+    assert page.evaluate('document.scrollingElement.scrollHeight > innerHeight')
     x, y = center(page.locator('.stage'))
     gesture('touchStart', x + 65, y)
+    gesture('touchMove', x + 63, y - 32)
     for dx in range(55, -66, -10):
-        gesture('touchMove', x + dx, y)
+        gesture('touchMove', x + dx, y - 45)
     page.wait_for_timeout(140)
     gesture('touchEnd')
     check_center(page, 2)
+    assert page.evaluate('scrollY') == 0
     gesture('touchStart', x - 35, y)
     gesture('touchMove', x + 12, y)
     gesture('touchCancel')
     check_center(page, 2)
     x, y = center(page.locator('.dial'))
     gesture('touchStart', x + 40, y)
+    gesture('touchMove', x + 38, y - 32)
     for dx in range(30, -41, -10):
-        gesture('touchMove', x + dx, y)
+        gesture('touchMove', x + dx, y - 40)
     page.wait_for_timeout(150)
     gesture('touchEnd')
     check_center(page, 4)
+    assert page.evaluate('scrollY') == 0
+    overflow.evaluate('style => style.remove()')
     page.emulate_media(reduced_motion='reduce')
     expect(page.locator('.media[data-running]')).to_have_count(0)
     page.locator('.dial button').first.tap()
