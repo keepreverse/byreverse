@@ -27,6 +27,12 @@ export function AllWorks() {
   </Link>
 }
 
+// Pages serves each work from a directory. Avoid a redirect on refresh,
+// which can discard the history state used to return to the drum or grid.
+export function artworkPath(id: string) {
+  return '/portfolio/' + id + '/'
+}
+
 export function Empty({ text }: { text: string }) {
   return <section className="empty">
     <h1>{text}</h1>

@@ -48,6 +48,7 @@ type Props = {
   eager?: boolean
   demo?: boolean
   to?: string
+  returnTo?: '/' | '/portfolio'
   tabIndex?: number
   onPresent?: (asset: MediaAsset) => void
 }
@@ -87,12 +88,12 @@ function StillFrame({ src, hidden, onReady, onFail }: {
   return <canvas ref={ref} hidden={hidden}/>
 }
 
-function PreviewLink({ to, label, tabIndex, children, fromGrid }: {
-  fromGrid: boolean; to?: string; label: string; tabIndex?: number; children: ReactNode
+function PreviewLink({ to, label, tabIndex, children, returnTo }: Pick<Props, 'to' | 'tabIndex' | 'returnTo'> & {
+  label: string; children: ReactNode
 }) {
   const { t } = useLanguage()
   if (to) return <Link draggable={false} to={to} tabIndex={tabIndex}
-    state={fromGrid ? { fromGrid: true } : undefined}
+    state={{ returnTo }}
     className="media-frame" aria-label={t.open + ' — ' + label}>{children}</Link>
   return <div className="media-frame" role="img" aria-label={label}>{children}</div>
 }
@@ -147,7 +148,7 @@ function Layer({ asset, current, active, playing, video, present }: LayerProps) 
   </>
 }
 
-export const Media = memo(function Media({ asset, active = false, controls, demo, to, tabIndex, buffered = false, eager = false, onPresent }: Props) {
+export const Media = memo(function Media({ asset, active = false, controls, demo, to, returnTo, tabIndex, buffered = false, eager = false, onPresent }: Props) {
   const { t, lang } = useLanguage()
   const ref = useRef<HTMLDivElement>(null)
   const video = useRef<HTMLVideoElement>(null)
@@ -205,7 +206,7 @@ export const Media = memo(function Media({ asset, active = false, controls, demo
       event.currentTarget.style.setProperty('--mx', (event.clientX - box.x) / box.width * 100 + '%')
       event.currentTarget.style.setProperty('--my', (event.clientY - box.y) / box.height * 100 + '%')
     }}>
-    <PreviewLink fromGrid={!buffered} to={to} label={shown.description[lang]} tabIndex={tabIndex}>
+    <PreviewLink returnTo={returnTo} to={to} label={shown.description[lang]} tabIndex={tabIndex}>
       {near && <>
         {layers.map(item => <Layer key={item.src} asset={item} active={active} playing={playing}
           video={video} current={item.src === shown.src}

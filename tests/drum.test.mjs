@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { wrap, drumGeometry, planeAt, distance, releaseVelocity, advance, glide, accentAt } from '../src/drum/physics.ts'
+import { wrap, drumGeometry, planeAt, projectedFace, distance, releaseVelocity, advance, glide, accentAt } from '../src/drum/physics.ts'
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-8, `${a} ≠ ${b}`)
 
@@ -74,6 +74,24 @@ test('neighboring edges stay close without overlap throughout a drag', () => {
     const outer = project(1, .5, phone)
     assert.ok(inner.height > .98 && outer.height < (phone ? .7 : .88))
     assert.ok(outer.x - inner.x > (phone ? .31 : .72))
+  }
+})
+
+test('flat projection matches the camera at all four corners, including narrow artwork', () => {
+  for (const phone of [true, false]) {
+    const { limit } = drumGeometry(phone)
+    for (let i = -100; i <= 100; i++) {
+      const d = limit * i / 100
+      for (const width of [1, 614 / 900 / .75, .6]) {
+        const face = projectedFace(planeAt(d, 10, phone), width)
+        const left = project(d, -width / 2, phone)
+        const right = project(d, width / 2, phone)
+        near(face.x - face.scaleX * width / 2, left.x)
+        near(face.x + face.scaleX * width / 2, right.x)
+        near(face.scaleY * (1 - 2 * face.insetLeft), left.height)
+        near(face.scaleY * (1 - 2 * face.insetRight), right.height)
+      }
+    }
   }
 })
 

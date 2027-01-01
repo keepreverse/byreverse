@@ -56,6 +56,13 @@ def center(locator):
     return box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
 
 
+def wait_for_entry(section):
+    # The section moves 5 px on entry. Measure after that finite animation,
+    # without waiting for any looping artwork inside it.
+    section.evaluate("""el => Promise.all(el.getAnimations()
+        .filter(a => a.animationName === 'enter-section').map(a => a.finished))""")
+
+
 def activate(locator, touch):
     if touch:
         locator.tap()
@@ -127,7 +134,7 @@ def tap_and_back(page, item, touch=False):
     activate(page.locator(f'.plane[data-id=preview-{item:02}] a'), touch)
     at(page, f'portfolio/preview-{item:02}')
     expect(page.locator('.viewer-item')).to_be_visible()
-    page.go_back()
+    activate(page.locator('.back-works'), touch)
     check_center(page, 1)
 
 
@@ -150,10 +157,11 @@ def keyboard(page):
     expect(page.locator(ACTIVE + ' a')).to_be_focused()
     page.keyboard.press('Enter')
     at(page, 'portfolio/preview-10')
+    assert page.url.endswith('/preview-10/'), 'Pages would redirect on refresh'
     response = page.reload(wait_until='domcontentloaded')
     assert not response or response.ok
     expect(page.locator('.viewer-item')).to_be_visible()
-    page.go_back()
+    page.locator('.back-works').click()
     check_center(page, 10)
     for _ in range(5):
         page.go_forward()
@@ -170,7 +178,7 @@ def keyboard(page):
     expect(page.locator('html')).to_have_attribute('lang', 'ru')
     check_center(page, 2)
     expect(page.locator('.showcase h1')).to_have_css('text-transform', 'uppercase')
-    expect(page.locator('.showcase h1')).to_contain_text('Оформление')
+    expect(page.locator('.showcase h1')).to_have_text('Оформление Steam на любой вкус')
     page.locator(ACTIVE + ' .playback').click()
     expect(page.locator('.media[data-running]')).to_have_count(0)
     page.locator(ACTIVE + ' .playback').click()
@@ -242,6 +250,13 @@ def dial(page):
     page.keyboard.press('ArrowRight')
     page.keyboard.press('Enter')
     at(page, 'portfolio/preview-05')
+    # A key pressed immediately after opening the viewer must not be lost.
+    page.keyboard.press('ArrowRight')
+    at(page, 'portfolio/preview-06')
+    page.locator(ARROWS).last.click()
+    at(page, 'portfolio/preview-07')
+    page.locator('.back-works').click()
+    check_center(page, 5)
     print('OK dial scrub, single step and fast keyboard selection', flush=True)
 
 
@@ -273,6 +288,7 @@ def grid(page):
 
 
 def grid_roundtrip(page, touch=False):
+    wait_for_entry(page.locator('.portfolio'))
     tile = page.locator('.tile').nth(4)
     tile.evaluate("el => el.scrollIntoView({block:'center', behavior:'instant'})")
     page.wait_for_function('window.scrollY > 0')
@@ -332,6 +348,7 @@ def check_viewer_layout(page):
 
 
 def viewer(page, touch):
+    wait_for_entry(page.locator('.viewer'))
     check_viewer_layout(page)
     neighbors = page.locator(ARROWS)
     expect(neighbors).to_have_count(2)
@@ -413,6 +430,14 @@ def pricing(page):
 
 
 def pages(page):
+    # A deep link, even when opened after visiting Home, has no source entry.
+    visit(page, 'portfolio/preview-05')
+    page.locator(ARROWS).first.click()
+    at(page, 'portfolio/preview-04')
+    page.locator('.back-works').click()
+    at(page, 'portfolio')
+    expect(page.locator('.work-grid')).to_be_visible()
+
     visit(page, 'portfolio')
     expect(page.locator('html')).to_have_attribute('lang', 'ru')
     grid(page)
@@ -449,7 +474,7 @@ def touch(browser):
     page = new_page(browser, 390, 844, touch=True)
     home(page)
     expect(page.locator(VISIBLE)).to_have_count(3)
-    left, main, right = sorted(page.locator(VISIBLE).evaluate_all(
+    left, main, right = sorted(page.locator(VISIBLE + ' .plane-face').evaluate_all(
         'items => items.map(el => el.getBoundingClientRect().toJSON())'), key=lambda r: r['x'])
     assert .35 < main['width'] / page.viewport_size['width'] < .58
     for gap in (main['left'] - left['right'], right['left'] - main['right']):
@@ -544,8 +569,7 @@ def responsive(browser):
         at(page, 'portfolio/preview-01')
         check_viewer_layout(page)
         page.locator('.back-works').click()
-        at(page, 'portfolio')
-        expect(page.locator('.work-grid')).to_be_visible()
+        check_center(page, 1)
         page.locator(NAV).nth(3).click()
         at(page, 'contact')
         check_order(page)

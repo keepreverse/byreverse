@@ -18,7 +18,9 @@ def run(browser, width, height, touch):
     page.wait_for_selector('.showcase')
     page.evaluate('document.fonts.ready')
     brand = page.locator('.brand')
-    if touch:
+    # WebKit on Windows does not expose this property. Exercise actual
+    # scrolling below regardless of support for overscroll customization.
+    if touch and page.evaluate("CSS.supports('overscroll-behavior-y', 'auto')"):
         for node in ('html', 'body'):
             expect(page.locator(node)).to_have_css("overscroll-behavior-y", "auto")
     if height > width:
@@ -28,6 +30,16 @@ def run(browser, width, height, touch):
     selected = page.locator('.plane[data-selected]')
     page.wait_for_function('''() => [...document.querySelectorAll('.plane img')].length === 10 &&
         [...document.querySelectorAll('.plane img')].every(n => n.complete && n.naturalWidth)''')
+    # Measure the actual projected faces, not just their placement wrappers.
+    faces = page.locator('.plane:not([hidden]) .plane-face').evaluate_all("""nodes =>
+      nodes.map(el => el.getBoundingClientRect().toJSON()).sort((a,b) => a.x-b.x)""")
+    assert len(faces) == (3 if touch else 5)
+    assert all(a['right'] < b['left'] for a, b in zip(faces, faces[1:])), faces
+    mid = len(faces) // 2
+    left, center, right = faces[mid-1:mid+2]
+    gaps = center['left'] - left['right'], right['left'] - center['right']
+    assert abs(gaps[0] - gaps[1]) < 1 and max(gaps) < center['width'] * .05, gaps
+    assert abs(left['width'] - right['width']) < 1, faces
     page.evaluate('''() => {
       const sel = s=> document.querySelector(s)
       window.firstHome = sel('.showcase')

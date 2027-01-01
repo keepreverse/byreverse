@@ -2,7 +2,7 @@ import { memo, useLayoutEffect, useState, type MouseEvent } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { orderLink, type ServiceId } from './data/services'
 import type { Artwork, MediaAsset } from './data/artworks'
-import { Empty, Headline, ratioStyle } from './Interface'
+import { artworkPath, Empty, Headline, ratioStyle } from './Interface'
 import { useLanguage } from './i18n'
 import { useCatalogue } from './CatalogueProvider'
 import { Drum } from './drum/Drum'
@@ -27,7 +27,8 @@ const Tile = memo(function Tile({ work, eager, hideMedia }: { hideMedia: boolean
     onPointerEnter={e => setHover(e.pointerType === 'mouse')} onPointerLeave={() => setHover(false)}
     onFocus={e => setFocus(e.target.matches(':focus-visible'))}
     onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setFocus(false) }}>
-    {!hideMedia && <Media asset={work} to={'/portfolio/' + work.id} demo={work.temporary} active={hover || focus} eager={eager}/>}
+    {!hideMedia && <Media asset={work} to={artworkPath(work.id)} returnTo="/portfolio"
+      demo={work.temporary} active={hover || focus} eager={eager}/>}
   </div>
 })
 
@@ -43,18 +44,19 @@ export const Gallery = memo(function Gallery({ suspended, hideMedia }: { hideMed
 })
 
 export function PortfolioDetail({ id }: { id: string }) {
-  const { state } = useLocation()
   const { works } = useCatalogue()
   const { t } = useLanguage()
   const index = works.findIndex(work => work.id === id)
-  const fromGrid = state?.fromGrid === true
   if (index < 0) return <Empty text={t.unknown}/>
-  return <Detail index={index} fromGrid={fromGrid}/>
+  return <Detail index={index}/>
 }
 
-function Detail({ index, fromGrid }: { index: number; fromGrid: boolean }) {
+function Detail({ index }: { index: number }) {
   const { works } = useCatalogue()
   const { t, lang } = useLanguage()
+  const { state } = useLocation()
+  const fromHome = state?.returnTo === '/'
+  const fromGrid = state?.returnTo === '/portfolio' || state?.fromGrid === true
   const work = works[index]!
   const [profileOf, setProfileOf] = useState<string>()
   const [presented, setPresented] = useState<MediaAsset>()
@@ -62,8 +64,8 @@ function Detail({ index, fromGrid }: { index: number; fromGrid: boolean }) {
   const multiple = works.length > 1
   const profile = !!work.profile && profileOf === work.id
   const asset = profile && work.profile ? work.profile : work
-  const previous = '/portfolio/' + works[wrap(index - 1, works.length)]!.id
-  const next = '/portfolio/' + works[wrap(index + 1, works.length)]!.id
+  const previous = artworkPath(works[wrap(index - 1, works.length)]!.id)
+  const next = artworkPath(works[wrap(index + 1, works.length)]!.id)
   useLayoutEffect(() => {
     setProfileOf(undefined)
     if (!multiple) return
@@ -71,15 +73,16 @@ function Detail({ index, fromGrid }: { index: number; fromGrid: boolean }) {
       if (event.altKey || event.ctrlKey || event.shiftKey || event.metaKey) return
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         event.preventDefault()
-        navigate(event.key === 'ArrowLeft' ? previous : next, { replace: true, flushSync: true, state: { fromGrid } })
+        navigate(event.key === 'ArrowLeft' ? previous : next, { replace: true, flushSync: true, state })
       }
     }
     window.addEventListener('keydown', handle)
     return () => window.removeEventListener('keydown', handle)
-  }, [multiple, navigate, previous, next, fromGrid, work.id])
+  }, [multiple, navigate, previous, next, state, work.id])
 
-  function backToGrid(event: MouseEvent<HTMLAnchorElement>) {
-    if (!fromGrid || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.button) return
+  function goBack(event: MouseEvent<HTMLAnchorElement>) {
+    // A direct link has no in-app origin. Let the link open the gallery in that case.
+    if ((!fromHome && !fromGrid) || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.button) return
     event.preventDefault()
     navigate(-1)
   }
@@ -87,7 +90,7 @@ function Detail({ index, fromGrid }: { index: number; fromGrid: boolean }) {
   return <section className="wrap viewer">
     <h1 className="sr-only" aria-live="polite">{asset.description[lang]}</h1>
     <div className="viewer-row">
-      {multiple && <Link replace className="neighbor" aria-label={t.previous} state={{ fromGrid }} to={previous}>
+      {multiple && <Link replace className="neighbor" aria-label={t.previous} state={state} to={previous}>
         <Chevron/>
       </Link>}
       <div className="viewer-item" style={ratioStyle(presented ?? asset)}>
@@ -97,13 +100,13 @@ function Detail({ index, fromGrid }: { index: number; fromGrid: boolean }) {
           <button onClick={() => setProfileOf(work.id)} aria-pressed={profile}>{t.inProfile}</button>
         </div>}
       </div>
-      {multiple && <Link replace className="neighbor" aria-label={t.next} state={{ fromGrid }} to={next}>
+      {multiple && <Link replace className="neighbor" aria-label={t.next} state={state} to={next}>
         <Chevron/>
       </Link>}
     </div>
     <div className="viewer-actions">
       <Link to={orderLink()} className="action primary">{t.commission}</Link>
-      <Link to="/portfolio" onClick={backToGrid} className="action back-works">{t.back}</Link>
+      <Link replace to={fromHome ? '/' : '/portfolio'} onClick={goBack} className="action back-works">{t.back}</Link>
     </div>
   </section>
 }

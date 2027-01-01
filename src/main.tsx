@@ -127,8 +127,9 @@ const router = createRouter([{ path: '*', element: <Layout/> }], {
 })
 
 const root = createRoot(document.getElementById('root')!)
+// Keep the viewer's keyboard handler in sync with the URL from the first click.
 root.render(<StrictMode>
-  <LanguageProvider><RouterProvider router={router}/></LanguageProvider>
+  <LanguageProvider><RouterProvider router={router} useTransitions={false}/></LanguageProvider>
 </StrictMode>)
 
 if (probe) {

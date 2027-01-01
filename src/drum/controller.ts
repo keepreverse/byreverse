@@ -1,4 +1,4 @@
-import { advance, distance, drumGeometry, glide, planeAt, releaseVelocity, wrap, type Sample } from './physics'
+import { advance, distance, drumGeometry, glide, planeAt, projectedFace, releaseVelocity, wrap, type Sample } from './physics'
 
 type Drag = {
   pointer: number
@@ -21,6 +21,9 @@ export function controlDrum({ surface, stage, initial, bufferAll, update }: Opti
   const planes = Array.from(stage.querySelectorAll<HTMLElement>('.plane'))
   const faces = planes.map(plane => plane.querySelector<HTMLElement>('.plane-face')!)
   const shades = planes.map(plane => plane.querySelector<HTMLElement>('.plane-shade')!)
+  // Some WebKit builds accept matrix3d but only render its affine part.
+  const flat = window.matchMedia('(-webkit-transform-3d: 0)').matches
+  const ratios = flat ? planes.map(plane => Number(plane.style.getPropertyValue('--ratio'))) : null
   const count = planes.length
   const dial = surface.parentElement?.querySelector<HTMLElement>('.dial')
   const track = dial?.querySelector<HTMLElement>('.dial-track')
@@ -29,6 +32,7 @@ export function controlDrum({ surface, stage, initial, bufferAll, update }: Opti
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
   let compact = phone.matches
   let size = 0
+  let slotRatio = 0
   let enabled = false
   let current = initial
   let position = initial
@@ -70,8 +74,15 @@ export function controlDrum({ surface, stage, initial, bufferAll, update }: Opti
         plane.hidden = false
         visible.add(i)
       }
-      plane.style.transform = `translate(-50%, -50%) translate3d(${size * p.x * p.scale}px,0,0) scale(${p.scale * p.facing},${p.scale})`
-      face.style.transform = p.slope === 0 ? '' : `matrix3d(1,0,0,${p.slope / size}, 0,1,0,0, 0,0,1,0, 0,0,0,1)`
+      if (ratios) {
+        const bounds = projectedFace(p, Math.min(1, ratios[i]! / slotRatio))
+        const l = 100 * bounds.insetLeft, r = 100 * bounds.insetRight
+        plane.style.transform = `translate(-50%, -50%) translateX(${size * bounds.x}px) scale(${bounds.scaleX},${bounds.scaleY})`
+        face.style.clipPath = p.slope === 0 ? '' : `polygon(0 ${l}%,100% ${r}%,100% ${100 - r}%,0 ${100 - l}%)`
+      } else {
+        plane.style.transform = `translate(-50%, -50%) translate3d(${size * p.x * p.scale}px,0,0) scale(${p.scale * p.facing},${p.scale})`
+        face.style.transform = p.slope === 0 ? '' : `matrix3d(1,0,0,${p.slope / size}, 0,1,0,0, 0,0,1,0, 0,0,0,1)`
+      }
       const fade = p.opacity === 1 ? '' : String(p.opacity)
       if (plane.style.opacity !== fade) plane.style.opacity = fade
       const side = d < 0 ? 'scaleX(-1)' : ''
@@ -203,9 +214,10 @@ export function controlDrum({ surface, stage, initial, bufferAll, update }: Opti
 
   function resize() {
     if (!enabled) return
-    const width = stage.getBoundingClientRect().width
+    const { width, height } = stage.getBoundingClientRect()
     if (!width || (size === width && compact === phone.matches)) return
     size = width
+    slotRatio = width / height
     compact = phone.matches
     paint()
   }

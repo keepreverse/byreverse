@@ -35,13 +35,28 @@ export function planeAt(delta: number, length: number, phone: boolean) {
   return {
     x: radius * Math.sin(yaw),
     z, yaw,
-    // An affine placement and a local projective warp are equivalent to the
-    // shared camera. Even a software renderer flattening 3D retains the arc.
+    // Affine placement followed by a local perspective transform.
     scale: perspective / (perspective - z),
     facing,
     slope: Math.sin(yaw) / (perspective - z),
     opacity: fade * fade * (3 - 2 * fade),
     falloff: Math.min(.72, (1 - facing) * (phone ? 1.1 : .98)),
+  }
+}
+
+// Project both vertical edges explicitly when the renderer drops the
+// perspective divide. A tall artwork can be narrower than its slot.
+export function projectedFace(p: ReturnType<typeof planeAt>, width: number) {
+  const half = width / 2
+  const left = p.scale / (1 - half * p.slope)
+  const right = p.scale / (1 + half * p.slope)
+  const scaleY = Math.max(left, right)
+  return {
+    x: p.x * p.scale + half * p.facing * (right - left) / 2,
+    scaleX: p.facing * (left + right) / 2,
+    scaleY,
+    insetLeft: (1 - left / scaleY) / 2,
+    insetRight: (1 - right / scaleY) / 2,
   }
 }
 

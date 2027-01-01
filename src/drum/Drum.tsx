@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { Artwork } from '../data/artworks'
 import { useLanguage } from '../i18n'
-import { AllWorks, Headline, ratioStyle } from '../Interface'
+import { AllWorks, artworkPath, Headline, ratioStyle } from '../Interface'
 import { Media } from '../Media'
 import { distance } from './physics'
 import { controlDrum } from './controller'
@@ -59,7 +59,7 @@ export function Drum({ works, entry }: { works: Artwork[]; entry: string | null 
             <div className="plane-face">
               {(bufferAll || Math.abs(distance(i, center, works.length)) <= 3) &&
                 <Media asset={work} demo={work.temporary} active={active} controls={active} buffered
-                  to={'/portfolio/' + work.id} tabIndex={i === center ? 0 : -1}/>}
+                  to={artworkPath(work.id)} returnTo="/" tabIndex={i === center ? 0 : -1}/>}
               <span aria-hidden="true" className="plane-shade"/>
             </div>
           </div>
