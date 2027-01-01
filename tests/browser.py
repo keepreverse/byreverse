@@ -224,11 +224,13 @@ def drag(page):
     at(page, '')
     home(page)
     swipe(1.6, steps=3, stop=False)
+    # A strong throw may wrap the entire catalogue. Check the coast itself.
+    page.wait_for_timeout(180)
+    assert page.locator(ACTIVE).count() == 0
     expect(page.locator(ACTIVE)).to_have_count(1)
     after = int(page.locator(ACTIVE).get_attribute('data-id').split('-')[1])
-    assert 3 <= after <= 9, after
     swipe(.86, dy=-y + 10)
-    check_center(page, after + 1)
+    check_center(page, after % 10 + 1)
     page.locator(ACTIVE + ' a').click()
     expect(page.locator('.viewer')).to_be_visible()
     print('OK drag, stale velocity, reversal, re-grab, hard flick, release outside', flush=True)

@@ -61,6 +61,8 @@ export function projectedFace(p: ReturnType<typeof planeAt>, width: number) {
 }
 
 export type Sample = { at: number; pos: number }
+const maxSpeed = 20 // slots per second
+
 export function releaseVelocity(points: Sample[], now: number) {
   const last = points.at(-1)
   if (!last || now - last.at > 80) return 0
@@ -69,7 +71,7 @@ export function releaseVelocity(points: Sample[], now: number) {
   if (ms < 6) return 0
   const speed = 1000 * (last.pos - start.pos) / ms
   const freshness = clamp((80 - (now - last.at)) / 50, 0, 1)
-  return Math.abs(speed) < .4 ? 0 : clamp(speed * freshness, -20, 20)
+  return Math.abs(speed) < .4 ? 0 : clamp(speed * freshness, -maxSpeed, maxSpeed)
 }
 
 export type Motion = { origin: number; velocity: number; target: number; coast: number; arrival: number }
@@ -77,19 +79,33 @@ export type Motion = { origin: number; velocity: number; target: number; coast: 
 // Equal decay and angular frequency keep the small rebound as the spring slows.
 const springRate = 12
 
+// Predict the free stopping distance with rolling friction plus linear drag
+// (dv/dt = -friction - drag * v). Round only the final position to a slot.
+function stoppingDistance(speed: number) {
+  const friction = 1.8
+  const drag = 1.4
+  const ratio = friction / drag
+  return (speed - ratio * Math.log1p(speed / ratio)) / drag
+}
+
 export function glide(origin: number, velocity = 0, target?: number): Motion {
-  const stop = target ?? Math.round(origin + clamp(velocity * .41, -5.6, 5.6))
+  const release = clamp(velocity, -maxSpeed, maxSpeed)
+  const range = stoppingDistance(Math.abs(release))
+  const stop = target ?? Math.round(origin + Math.sign(release) * range)
   const span = stop - origin
   const distance = Math.abs(span)
   const direction = Math.sign(span)
-  // Coast into the final half-slot. A single button step springs from rest.
-  const travel = Math.max(0, distance - (velocity ? .5 : 1))
-  // Follow the finger's release speed. Only queued button steps need a push.
-  const speed = velocity ? clamp(velocity * direction, 0, Math.min(20, 7 * distance)) : 4 * travel
-  // Solve for the arrival speed that makes the coast and spring accelerations
-  // equal at the join, so the final pull into place has no sudden kick.
-  const arrival = Math.sqrt(speed ** 2 + 4 * springRate ** 2 * travel * distance) - 2 * springRate * travel
-  const coast = travel ? 2 * travel / (speed + arrival) : 0
+  // Use the unrounded range for timing. Faster throws coast longer even if
+  // both land on the same work. One button step still springs from rest.
+  const queued = Math.max(0, distance - 1)
+  const speed = release ? clamp(release * direction, 0, 7 * distance) : 4 * queued
+  const coast = release
+    ? 2 * Math.max(0, range - .25) / (Math.abs(release) + 3.5)
+    : 2 * queued / (speed + springRate)
+  // Match acceleration at the join. The spring absorbs the remaining
+  // distance after coasting at the average of release and arrival speeds.
+  const phase = springRate * coast
+  const arrival = (2 * springRate * phase * distance + (1 - phase ** 2) * speed) / (1 + phase) ** 2
   return { origin, target: stop, velocity: direction * speed, coast, arrival: direction * arrival }
 }
 
